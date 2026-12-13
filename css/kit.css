@@ -1,0 +1,647 @@
+/* Brainspar kit: the game look, as a layer over app.css.
+   One material everywhere. A thing you can press is a piece: a lit top face, an edge in the dark of its own colour,
+   a hard lower lip, a bright line inside. A thing you read is a cream plate lying on the table. The table is indigo;
+   the yellow block stays on top of every screen, glazed. Nothing has a blurred shadow.
+   Green plays, cream is the second choice, red leaves, gold is a prize. In a game: teal is yours, gold the goal, red wrong.
+   Rendered pictures are navy and gold, so they always stand on cream, never straight on the table.
+   html[data-masa='krem'] swaps the indigo table for a cream one (open the page with ?masa=krem). */
+:root {
+  --tb-a: #4D52D8; --tb-b: #3135A6;      /* the table, top to bottom */
+  --bg: #3B3FB8;
+  --tray: #262A8A; --tray-lo: #171A5E;   /* a dark tray on the table: the dock, the rival card */
+  --rim: #8A90F7;                        /* the light rim of a tray */
+  --deep: #161A52;                       /* what an edge is mixed toward */
+  --s1: #FFFDF6; --s2: #FBF2DE; --s3: #E7DBC0;
+  --lip: rgba(14, 16, 78, 0.55);         /* the lower lip of a plate lying on the table */
+  --on: #FFFFFF; --on-mut: #D2D5FC;      /* words written straight on the table */
+  --on-line: rgba(255, 255, 255, 0.38);
+  --block: #F7C531; --cap: #F2B127; --cap-lo: #C9861A;
+  --go-a: #46BE4E; --go-b: #1B8533; --go-lo: #125F24; --go-edge: #0F4F1D;
+  --red: #BF4239; --red-a: #F0766A; --red-b: #C8463C; --red-lo: #8A2A23;
+  --edge: 2px solid var(--pe);
+  --pe: #1D2070; --pl: #14175A;
+  --display: 'Tilt Warp', 'Figtree', system-ui, sans-serif;
+}
+html[data-masa='krem'] {
+  --tb-a: #FDF6E6; --tb-b: #F0E0BF; --bg: #F6EBD3;
+  --s2: #FFFFFF; --s3: #E9DFC8;
+  --lip: rgba(96, 72, 24, 0.34);
+  --on: #1A2148; --on-mut: #5C6384; --on-line: rgba(26, 33, 72, 0.3);
+  --tray: #2B2F9A; --tray-lo: #171A5E;
+}
+
+/* The display face has one weight: never let the browser smear a fake bold over it. */
+html { font-synthesis-weight: none; }
+
+/* ---------- The table ---------- */
+body { background: #20236F; }
+.phone { background: var(--bg); }
+#screen { background: linear-gradient(var(--tb-a), var(--tb-b)) var(--bg); color: var(--on); --text: var(--on); --mut: var(--on-mut); --line: rgba(255, 255, 255, 0.16); --line2: var(--on-line); }
+@media (max-width: 480px) {
+  html, body, .phone { background: var(--cap); }
+  #screen { background: linear-gradient(var(--tb-a), var(--tb-b)) var(--bg); }
+}
+/* Whatever is cream or yellow carries ink again. */
+:where(.block, #screen > .ihead:first-child, #screen > h1:first-child, .hero, .verdict, .btn, .chip, .seam, .timer, .panel, .vsrow,
+  .lb li:not(.cut), .gtile, .gcard, .rc, .plot, .bancard, .demo, .board, .tile, .ans, .stats > div, .prizes > div, .podium, .tip,
+  .newgames, .rounds li, .notice, .seals, .sealroom, .upnext, .score, .vs, .sheet > div, .react, .dayboard li, .fside.me, .ftitle,
+  .fvs, .tally, .round, .crest, .glyph, .overlay.count, .game, .buildin, .prizerow, .nextgame, .spend, .duo-side, .feed > li, .nb > i, .kind, .prizebox, .road, .pack, .opencard, .newrule, .die, .stg.on, .nb .frame, input) {
+  color: var(--ink); --text: var(--ink); --mut: #636A86; --line: rgba(26, 33, 72, 0.12); --line2: rgba(26, 33, 72, 0.22);
+}
+#screen h3 { color: var(--text); font-weight: 400; font-size: 1.05rem; letter-spacing: 0.02em; }
+h1, h2, .banner, .logo { font-weight: 400; letter-spacing: 0.01em; }
+
+/* ---------- The block: glazed yellow, a lip under its curve ---------- */
+.block, #screen > .ihead:first-child, #screen > h1:first-child, .fside.me {
+  background: radial-gradient(120% 85% at 50% 0%, rgba(255, 255, 255, 0.42), transparent 62%), linear-gradient(#FCCD42, var(--cap));
+}
+.block::after, #screen > .ihead:first-child::after, #screen > h1:first-child::after, .hero::after, .verdict::after, .fside.me::after {
+  background: var(--cap); box-shadow: 0 5px 0 var(--cap-lo);
+}
+.block.guest { --cap: #D9D0BC; --cap-lo: #A2977C; background: linear-gradient(#EFE8D8, var(--cap)); }
+.hero { --cap: var(--wash, #F2B127); }
+
+/* The pill on the edge: a cream capsule with its own lip. */
+.seam { min-height: 40px; border: 2px solid var(--pe); background: linear-gradient(#FFFFFF, #F6ECD4); box-shadow: 0 4px 0 var(--pl), inset 0 2px 0 #fff; font-weight: 400; font-size: 1rem; letter-spacing: 0.02em; }
+button.seam { border-bottom-width: 2px; }
+button.seam:active { translate: -50% 3px; box-shadow: 0 1px 0 var(--pl), inset 0 2px 0 #fff; }
+
+/* ---------- Pieces: everything that is pressed ---------- */
+.btn, .tile, .ans, .quitx, .ihead > .help, .round.help, .side .ico, .reactrow .chip, .arrowcard, .stepper .btn {
+  --k: var(--s1); --lw: 4px; --ke: var(--pe); --kl: var(--pl);
+  border: 2px solid var(--ke); border-bottom-width: 2px;
+  background: linear-gradient(color-mix(in srgb, var(--k) 66%, #fff), var(--k) 64%);
+  box-shadow: 0 var(--lw) 0 var(--kl), inset 0 2px 0 rgba(255, 255, 255, 0.6);
+}
+/* A cream piece is edged in the table's indigo, a coloured one in the dark of its own colour. */
+.tile.num, .tile.on, .tile.next, .tile.bad, .ans, .arrowcard.red, .cpick.next {
+  --ke: color-mix(in srgb, var(--k) 54%, var(--deep)); --kl: color-mix(in srgb, var(--k) 46%, var(--deep));
+}
+.btn { font-family: var(--display); font-weight: 400; font-size: 1.05rem; letter-spacing: 0.02em; }
+.btn:active:not(:disabled), .btn.small:active:not(:disabled), .btn.xl:active:not(:disabled), button.tile:active:not(:disabled), .ans:active,
+.side:active .ico, .gtile:active, .gcard:active, .plot:active {
+  transform: translateY(calc(var(--lw, 4px) - 1px)); margin-bottom: 0; border-bottom-width: 2px;
+  box-shadow: 0 1px 0 var(--kl, var(--pl)), inset 0 2px 0 rgba(255, 255, 255, 0.6);
+}
+.btn.small { --lw: 3px; font-size: 0.92rem; }
+.btn.xl { --lw: 6px; border-bottom-width: 2px; font: 400 1.3rem/1 var(--display); letter-spacing: 0.06em; }
+/* Green plays. */
+.btn.primary, .block .btn.primary, .hero .btn.primary, .buildin .btn.primary, .rival .btn.primary {
+  border-color: var(--go-edge); background: linear-gradient(var(--go-a), var(--go-b) 70%);
+  box-shadow: 0 var(--lw) 0 var(--go-lo), inset 0 2px 0 rgba(255, 255, 255, 0.5);
+  color: #fff; -webkit-text-stroke: 3px var(--go-edge); paint-order: stroke fill; text-shadow: 0 2px 0 var(--go-edge);
+}
+.btn.primary:active:not(:disabled) { box-shadow: 0 1px 0 var(--go-lo), inset 0 2px 0 rgba(255, 255, 255, 0.5); }
+.btn.red, .btn.quitgo { border-color: var(--red-lo); background: linear-gradient(var(--red-a), var(--red-b) 70%); box-shadow: 0 var(--lw) 0 var(--red-lo), inset 0 2px 0 rgba(255, 255, 255, 0.45); color: #fff; text-shadow: 0 2px 0 var(--red-lo); }
+.btn:disabled { border-color: #B9AE93; background: #E9E0CB; box-shadow: 0 var(--lw) 0 #B9AE93; color: var(--ink); text-shadow: none; opacity: 0.6; }
+.btn.auto::after { background: #fff; opacity: 0.45; }
+.linkish { color: var(--mut); }
+
+/* Counters and labels: one capsule, the edge and a short lip. Tags inside a card stay flat. */
+.chip, .tally, .round, .timer { border: 2px solid var(--pe); background: linear-gradient(#fff, var(--s2)); box-shadow: 0 2px 0 var(--pl), inset 0 1px 0 #fff; color: var(--ink); }
+.chip { min-height: 30px; }
+.block .chip, .block .tally, .block .round, #screen > .ihead:first-child .chip { background: linear-gradient(#fff, var(--s2)); }
+.tally.coin, .chip.rulechip { background: linear-gradient(#FFF6D2, #FFE08A); }
+.chip.on, .chip.lvup { border-color: #A8700F; background: linear-gradient(#FFDF6E, var(--gold)); box-shadow: 0 2px 0 #A8700F, inset 0 1px 0 rgba(255, 255, 255, 0.6); }
+.chip.ink, .chip.lv, .block .chip.on, #screen > .ihead:first-child .chip.on { border-color: var(--pe); background: linear-gradient(#3A3FBE, var(--tray)); box-shadow: 0 2px 0 var(--pl), inset 0 1px 0 rgba(255, 255, 255, 0.25); color: #fff; }
+.chip.hot, .block .chip.on.hot { border-color: var(--red-lo); background: linear-gradient(var(--red-a), var(--red-b)); box-shadow: 0 2px 0 var(--red-lo), inset 0 1px 0 rgba(255, 255, 255, 0.4); color: #fff; }
+.tally { font-weight: 400; }
+
+/* Tiles are glazed stones in their own colour. */
+.tile { font-weight: 400; }
+.tile.num { --k: var(--c); }
+.tile.on { --k: var(--turq); }
+.tile.next { --k: var(--gold); }
+.tile.bad { --k: #D9564C; }
+.tile.dim, .tile.num.gone { border: 2px dashed var(--line2); background: none; box-shadow: none; }
+.tile.clash { background: repeating-linear-gradient(45deg, var(--red) 0 8px, var(--turq) 8px 16px); }
+.ans { --k: var(--c); --lw: 5px; border-bottom-width: 2px; font-weight: 400; font-size: 2rem; }
+.ans.bad { --k: #D9564C; }
+.arrowcard { --lw: 6px; border-bottom-width: 2px; }
+.arrowcard.red { --k: #D9564C; }
+.cpick.next { --k: var(--gold); }
+.demo .tile, .demo .ans, .demo .cpick { --lw: 2px; border-width: 1.4px; }
+.q, .eq span, .eq i, .ringn, .final, .rank, .pts b, .stats b, .prizes b { font-weight: 400; }
+
+/* ---------- Cards: whatever lies on the table has one edge and one lip ---------- */
+.panel, .vsrow, .lb li:not(.cut), .stats > div, .prizes > div, .podium, .tip, .newgames, .road, .notice, .seals, .dayboard li, .feed > li, .kind, .prizebox, .rounds li,
+.prizerow, .nextgame, .spend, .pack, .gtile, .gcard, .rc, .plot:not(.empty):not(.locked), .bancard:not(:disabled), .sealroom, .upnext, .duo-side, .demo:not(.introscene),
+.opencard, .newrule, .die, .nb .frame, .r3.win, .r3.loss, .r3.draw, .r3.next {
+  border: 2px solid var(--pe); border-bottom-width: 2px; box-shadow: 0 var(--cl, 3px) 0 var(--pl), inset 0 2px 0 rgba(255, 255, 255, 0.7);
+}
+/* The ones you can press sit a little higher, and go down under the finger. */
+.gtile, .gcard, .rc, .plot, .bancard, .sealroom, .upnext, .prizerow, .nextgame, .spend, .pack, .opencard, .road, .lb li.go { --cl: 4px; }
+.sealroom:active, .prizerow:active, .nextgame:active, .spend:active:not(:disabled), .pack:active, .opencard:active, .rc:active, .road:active, .lb li.go:active {
+  transform: translateY(3px); margin-bottom: 0; border-bottom-width: 2px; box-shadow: 0 1px 0 var(--pl), inset 0 2px 0 rgba(255, 255, 255, 0.7);
+}
+/* What is only read is cream. */
+.panel, .vsrow, .lb li:not(.cut), .stats > div, .prizes > div, .podium, .tip, .seals, .dayboard li, .feed > li, .kind, .rounds li, .duo-side, .opencard, .pack,
+.demo:not(.introscene), .r3.win, .r3.loss, .r3.draw { background: linear-gradient(var(--s1), var(--s2)); }
+/* Three corner sizes: rows, tiles, cards. */
+.lb li, .dayboard li, .feed > li, .rounds li, .tip, .notice { border-radius: 16px; }
+.stats > div, .prizes > div, .sealroom, .gtile, .pack, .spend, .prizerow, .nextgame, .r3, .panel, .podium, .seals, .newgames, .road { border-radius: 18px; }
+.gcard, .plot, .kind, .rc, .upnext, .duo-side, .prizebox, .bancard, .vsrow { border-radius: 22px; }
+.lb { gap: 8px; }
+.lb li.me { background: linear-gradient(#FFE27A, var(--block)); }
+.lb li.cut { color: #9DF0B4; }
+.lb li.cut.down { color: #FFB0A8; }
+html[data-masa='krem'] .lb li.cut { color: var(--green); }
+html[data-masa='krem'] .lb li.cut.down { color: var(--red); }
+.rk { font-weight: 400; }
+.rk.m1 { background: #262A8A; }
+.gcard { --lw: 4px; }
+.gcard strong, .gtile strong, .bancard strong, .rc strong, .upnext strong { font-weight: 400; }
+.gcard em, .gtile em { background: #262A8A; }
+.opens, .plot.empty:not(.ready), .plot.locked { border-color: var(--line2); }
+.opens { color: var(--mut); }
+
+/* A tray: the one dark thing on the table, with a light rim. */
+.rival { border: 2px solid var(--rim); background: linear-gradient(#2F34A6, var(--tray)); box-shadow: 0 4px 0 var(--tray-lo), inset 0 2px 0 rgba(255, 255, 255, 0.18); color: #fff; }
+.rival strong, .rival small, .tug b { font-weight: 400; }
+.tug i { height: 12px; border: 2px solid var(--tray-lo); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35); }
+
+/* ---------- The dock ---------- */
+#nav { border-top: 2px solid var(--rim); background: linear-gradient(#2F34A6, var(--tray)); padding-top: 10px; }
+#nav button { color: #C5C9FA; }
+#nav button.on { color: #fff; }
+#nav button > i { background: linear-gradient(#fff, var(--s2)); box-shadow: 0 3px 0 var(--tray-lo), inset 0 2px 0 #fff; }
+#nav button.on > i { background: linear-gradient(#FFE27A, var(--block)); color: var(--ink); }
+#nav button.dot > i::after { border-color: var(--tray); }
+#nav button.go { border: 2px solid var(--go-edge); border-bottom-width: 2px; background: linear-gradient(var(--go-a), var(--go-b) 72%); box-shadow: 0 6px 0 var(--go-lo), inset 0 3px 0 rgba(255, 255, 255, 0.5); color: #fff; font: 400 1rem/1 var(--display); letter-spacing: 0.06em; -webkit-text-stroke: 3px var(--go-edge); paint-order: stroke fill; text-shadow: 0 2px 0 var(--go-edge); }
+#nav button.go:active { transform: translateY(5px); border-bottom-width: 2px; box-shadow: 0 1px 0 var(--go-lo), inset 0 3px 0 rgba(255, 255, 255, 0.5); }
+#nav button.go u i { background: #FFE27A; }
+#nav button.go u i.used { background: rgba(10, 60, 20, 0.4); }
+.phone.playing #nav { display: none; }
+
+/* ---------- The race header: two glazed tubes ---------- */
+.lane .rail { height: 14px; margin-top: -7px; border: 2px solid #8A5A0C; background: #A8700F; box-shadow: inset 0 2px 0 rgba(60, 30, 0, 0.35); }
+.lane .rail::before { background: linear-gradient(#8DF0E9, var(--turq) 60%); }
+.lane.op .rail::before { background: linear-gradient(#F59086, #D2473C 60%); }
+.lane.me.close .rail::before { background: linear-gradient(#8AE99A, #23A04B 60%); }
+.lane small { font-weight: 400; font-size: 0.95rem; }
+.heat.panel .rail { border-color: #B9AE93; background: var(--s3); box-shadow: inset 0 2px 0 rgba(26, 33, 72, 0.12); }
+.call { border: 2px solid var(--rim); background: var(--tray); box-shadow: 0 3px 0 var(--tray-lo); font-weight: 400; letter-spacing: 0.03em; }
+.call.bad { border-color: #F59086; background: var(--red-b); box-shadow: 0 3px 0 var(--red-lo); }
+.call.good { border-color: #8AE99A; background: var(--go-b); box-shadow: 0 3px 0 var(--go-lo); }
+
+/* ---------- The game table: a lit scene in the game's colour ---------- */
+#screen > .game.table { background: radial-gradient(95% 58% at 50% 40%, color-mix(in srgb, var(--g, #F2B84B) 46%, #fff), transparent 72%), linear-gradient(color-mix(in srgb, var(--g, #F2B84B) 74%, #fff), color-mix(in srgb, var(--g, #F2B84B) 86%, #1A2148)); }
+#screen > .game.table:has(> .board.held) { background: color-mix(in srgb, var(--red) 34%, color-mix(in srgb, var(--g, #F2B84B) 74%, #fff)); }
+/* Where you are: a plate hanging under the header, as a level sign does. */
+#screen > .game.table > .thead b, #screen > .game.table.stage > .thead b { padding: 7px 16px 6px; border: 2px solid var(--rim); border-radius: 14px; background: linear-gradient(#3A3FBE, var(--tray)); box-shadow: 0 3px 0 var(--tray-lo), inset 0 2px 0 rgba(255, 255, 255, 0.22); color: #fff; font: 400 1rem/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; }
+#screen > .game.table.stage > .thead span { border: 2px solid #A8700F; box-shadow: 0 3px 0 #A8700F; font-weight: 400; }
+#screen > .game.table:not(.free) > .say { font-weight: 400; font-size: 1.4rem; }
+#screen > .game.table.stage > .say.cue { border: 2px solid var(--rim); background: linear-gradient(#3A3FBE, var(--tray)); box-shadow: 0 4px 0 var(--tray-lo), inset 0 2px 0 rgba(255, 255, 255, 0.22); font: 400 1.15rem/1 var(--display); letter-spacing: 0.04em; }
+.combo { font-weight: 400; }
+/* The scenes, richer: mid tones with light in them, never pastel and never dark. */
+.st-vault { --sa: #A9B8FF; --sb: #6B80E8; }
+.st-felt { --sa: #8DE5B7; --sb: #3DAF7B; }
+.st-beat { --sa: #FFB4A4; --sb: #EE7562; }
+.st-sort { --sa: #CDBBFF; --sb: #9378EA; }
+.st-room { --sa: #FFE8C2; --sb: #ECBC74; }
+.st-focus { --sa: #B4E3FB; --sb: #60B3E4; }
+#screen:has(> .game.table.stage.st-vault), #screen:has(> .demo.introscene .st-vault) { background: #A9B8FF; }
+#screen:has(> .game.table.stage.st-felt), #screen:has(> .demo.introscene .st-felt) { background: #8DE5B7; }
+#screen:has(> .game.table.stage.st-beat), #screen:has(> .demo.introscene .st-beat) { background: #FFB4A4; }
+#screen:has(> .game.table.stage.st-sort), #screen:has(> .demo.introscene .st-sort) { background: #CDBBFF; }
+#screen:has(> .game.table.stage.st-room), #screen:has(> .demo.introscene .st-room) { background: #FFE8C2; }
+#screen:has(> .game.table.stage.st-focus), #screen:has(> .demo.introscene .st-focus) { background: #B4E3FB; }
+#screen > .game.table.stage { background: radial-gradient(90% 55% at 50% 42%, rgba(255, 255, 255, 0.4), transparent 70%), linear-gradient(var(--sa), var(--sb)); background-color: var(--sb); }
+
+/* ---------- Results: light behind a win, cool blue behind a loss ---------- */
+.verdict.win { --cap: #F2B127; background: repeating-conic-gradient(from -5deg at 50% 46%, rgba(255, 255, 255, 0.2) 0 10deg, transparent 10deg 20deg), radial-gradient(70% 60% at 50% 46%, #FFE682, transparent 75%), linear-gradient(#FCCD42, var(--cap)); }
+.verdict.loss { --cap: #8EA2E8; --cap-lo: #5E72BE; background: linear-gradient(#C3CEF6, var(--cap)); }
+.verdict.draw { --cap: #E7DBC0; --cap-lo: #B9AE93; background: linear-gradient(var(--s1), var(--cap)); }
+h1.huge.banner, .banner { letter-spacing: 0.02em; }
+.dock { border-top: 2px solid var(--rim); background: linear-gradient(#3A3FBE, var(--tray)); }
+html[data-masa='krem'] .dock { border-top-color: var(--pe); background: var(--s1); }
+.overlay.count { background: repeating-conic-gradient(from -5deg, rgba(255, 255, 255, 0.18) 0 10deg, transparent 10deg 20deg), radial-gradient(circle, #FFE682, var(--cap)); }
+.overlay.count span { color: #fff; font-weight: 400; -webkit-text-stroke: 10px #A8530A; paint-order: stroke fill; text-shadow: 0 8px 0 #A8530A; }
+
+/* ---------- Sheets and toasts ---------- */
+.overlay.sheet { background: rgba(18, 20, 84, 0.62); }
+.sheet > div { border-top: 3px solid var(--pe); background: linear-gradient(var(--s1), var(--s2)); }
+.toast { border: 2px solid var(--rim); background: var(--tray); box-shadow: 0 3px 0 var(--tray-lo); }
+#screen input[type='text'] { border: 2px solid var(--pe); box-shadow: inset 0 3px 0 rgba(26, 33, 72, 0.1); }
+
+/* ---------- Faces: the VS screen ---------- */
+.fside strong { font-weight: 400; }
+.fside.op .ffacts b { color: var(--text); }
+.fvs { border: 2px solid var(--pe); background: linear-gradient(#fff, var(--s2)); box-shadow: 0 4px 0 var(--pe); font-weight: 400; }
+.ftitle { border: 2px solid var(--pe); font-weight: 400; }
+.crest { border: 2px solid var(--pe); }
+
+/* ---------- Words that lie straight on the table ---------- */
+.stand.up .zone { color: #9DF0B4; }
+.stand.down .zone { color: #FFB0A8; }
+.stand strong, .stand .rank { font-weight: 400; }
+html[data-masa='krem'] .stand.up .zone { color: var(--green); }
+html[data-masa='krem'] .stand.down .zone { color: var(--red); }
+.timeline li.wk { color: #FFD75A; font-weight: 400; letter-spacing: 0.06em; }
+html[data-masa='krem'] .timeline li.wk { color: var(--goldt); }
+.timeline li:not(.wk)::before { background: var(--line2); }
+.lgico, .timeline .glyph { box-shadow: 0 0 0 3px var(--bg); }
+/* Sürü: glazed marbles. */
+.crowd i, .cpick i { border: 1.6px solid rgba(22, 26, 82, 0.7); box-shadow: inset 2px 3px 0 rgba(255, 255, 255, 0.45), inset -2px -3px 0 rgba(0, 0, 0, 0.16); }
+.demo .crowd i { box-shadow: inset 1px 1.5px 0 rgba(255, 255, 255, 0.45); }
+/* A tall board (the tower) is a framed plate. */
+.game.tall .board { border: 2px solid var(--pe); box-shadow: 0 5px 0 rgba(22, 26, 82, 0.55), inset 0 3px 0 rgba(26, 33, 72, 0.08); }
+
+/* ---------- The verdict: stars for the rounds over a ribbon ---------- */
+.k-stars { display: flex; align-items: flex-end; justify-content: center; gap: 4px; margin: 2px 0 -4px; }
+.k-stars i { width: 46px; aspect-ratio: 1; filter: drop-shadow(0 3px 0 #A8530A); animation: k-star 0.4s cubic-bezier(0.3, 1.7, 0.5, 1) both; }
+.k-stars i:nth-child(2) { width: 62px; translate: 0 -8px; animation-delay: 0.12s; }
+.k-stars i:nth-child(3) { animation-delay: 0.24s; }
+.k-stars i::before { content: ''; display: block; width: 100%; height: 100%; background: linear-gradient(#FFF6B8, #FFCB3D 46%, #F09A14); clip-path: polygon(50% 3%, 63% 34%, 97% 38%, 71% 61%, 79% 95%, 50% 77%, 21% 95%, 29% 61%, 3% 38%, 37% 34%); }
+.k-stars i.off { filter: drop-shadow(0 3px 0 #59618E); }
+.k-stars i.off::before { background: linear-gradient(#F4F6FF, #C5CBE6 46%, #969EC6); }
+.k-stars i.none { filter: none; }
+.k-stars i.none::before { background: rgba(26, 33, 72, 0.2); }
+@keyframes k-star { from { transform: scale(0.2) rotate(-30deg); opacity: 0; } }
+.verdict h1.banner { position: relative; isolation: isolate; margin: 4px 26px 6px; padding: 8px 26px 10px; border: 2px solid var(--rb-lo); border-radius: 10px; background: linear-gradient(var(--rb-a), var(--rb-b)); box-shadow: 0 5px 0 var(--rb-lo), inset 0 2px 0 rgba(255, 255, 255, 0.4); color: #fff; -webkit-text-stroke: 5px var(--rb-lo); paint-order: stroke fill; text-shadow: 0 3px 0 var(--rb-lo); }
+.verdict h1.banner::before, .verdict h1.banner::after { content: ''; position: absolute; top: 12px; left: -22px; width: 24px; height: 100%; background: var(--rb-lo); clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 42% 50%); }
+.verdict h1.banner::after { left: auto; right: -22px; scale: -1 1; }
+.verdict.win { --rb-a: #F4705F; --rb-b: #CF3F35; --rb-lo: #8A2A23; }
+.verdict.loss { --rb-a: #6C8CF2; --rb-b: #4563CF; --rb-lo: #2B3F96; }
+.verdict.draw { --rb-a: #B9AE93; --rb-b: #9A8E70; --rb-lo: #6E6449; }
+@container (max-height: 720px) { .k-stars i { width: 34px; } .k-stars i:nth-child(2) { width: 46px; translate: 0 -6px; } .verdict h1.huge.banner { font-size: 1.9rem; padding: 5px 22px 7px; } }
+
+/* The three games of a match on the round result: played ones are plates, the next one a piece in its colour. */
+.r3 strong { font-weight: 400; }
+.r3.win, .r3.loss, .r3.draw, .r3.next { color: var(--ink); --mut: #636A86; }
+
+.prizebox b { font-weight: 400; }
+
+/* ---------- Parts that had their own look, brought to the same recipe ---------- */
+/* The league podium: three glazed plinths. */
+.top3 .bar { border-color: var(--pe); background: linear-gradient(#fff, var(--s2)); box-shadow: inset 0 3px 0 #fff; }
+.top3 .me .bar { background: linear-gradient(#FFF6D2, #FFDB6B); }
+.top3 .p1 .bar { background: linear-gradient(#3A3FBE, var(--tray)); box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.25); color: #fff; }
+.top3 u { border: 2px solid var(--pe); }
+/* The palace stages: the one you are on is a gold tile. */
+.stg { border: 2px solid transparent; }
+.stg.on { border-color: var(--pe); background: linear-gradient(#FFE27A, var(--block)); box-shadow: 0 3px 0 var(--pl), inset 0 2px 0 rgba(255, 255, 255, 0.6); }
+/* The shop: the Plus card is a dark tray, every price a gold piece. */
+.plus { border: 2px solid var(--pe); border-bottom-width: 2px; border-radius: 22px; background: linear-gradient(#2E3578, #1A2148); box-shadow: 0 5px 0 #0C0F38, inset 0 2px 0 rgba(255, 255, 255, 0.16); }
+.plus:active { transform: translateY(3px); box-shadow: 0 2px 0 #0C0F38, inset 0 2px 0 rgba(255, 255, 255, 0.16); }
+.plus .cta em, .price { border: 2px solid #A8700F; border-bottom-width: 2px; background: linear-gradient(#FFE27A, var(--gold) 70%); box-shadow: 0 3px 0 #A8700F, inset 0 2px 0 rgba(255, 255, 255, 0.6); }
+.price.coinp { border-color: var(--pe); background: linear-gradient(#fff, var(--s2)); box-shadow: 0 3px 0 var(--pl), inset 0 2px 0 #fff; }
+.pack, .spend { padding-bottom: 11px; }
+.pack i { border: 2px solid var(--red-lo); }
+/* Practice: the scene runs to the bottom of the screen and the hint lies on it. */
+/* The old dotted pattern drifted; a painted scene stands still, and its colour runs under the header's curve and down to the bottom of the screen. */
+#screen > .game.table { animation: none; background-position: 0 0; background-size: auto; background-repeat: no-repeat; }
+#screen > .game.table:not(.stage) { background-color: color-mix(in srgb, var(--g, #F2B84B) 86%, #1A2148); box-shadow: 0 -16px 0 color-mix(in srgb, var(--g, #F2B84B) 74%, #fff); }
+#screen > .game.table:not(.stage):has(+ .hint) { box-shadow: 0 -16px 0 color-mix(in srgb, var(--g, #F2B84B) 74%, #fff), 0 90px 0 color-mix(in srgb, var(--g, #F2B84B) 86%, #1A2148); }
+#screen > .game.table + .hint { position: relative; z-index: 1; color: rgba(26, 33, 72, 0.82); }
+/* The round clock is a tube like the race lanes. */
+.clock { height: 10px; border: 2px solid var(--pe); background: rgba(22, 26, 82, 0.3); }
+.clock i { background: linear-gradient(#FFE27A, var(--gold)); }
+/* The tower's slabs are glazed like every other stone. */
+.slab { border-color: rgba(22, 26, 82, 0.85); box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.45), inset 0 -3px 0 rgba(22, 26, 82, 0.16); }
+.pedestal { border-color: var(--pe); }
+/* Names under the neighbours' palaces are words on the table. */
+.nb small { color: var(--on); }
+/* The top bar: four counters and a name have to share one row. */
+.hud .tally { padding: 0 9px 0 6px; }
+.hud { gap: 6px; }
+.gorow .btn { padding-inline: 10px; font-size: 0.95rem; white-space: nowrap; }
+/* The countdown line under an intro scene is plain words, not a capsule. */
+.scenefoot .timer { box-shadow: none; }
+/* The score bar over a match is a capsule like every counter. */
+.score, .vs { border: 2px solid var(--pe); background: linear-gradient(#fff, var(--s2)); box-shadow: 0 2px 0 var(--pl), inset 0 1px 0 #fff; }
+/* Result words stay on one line inside the ribbon. */
+.verdict h1.banner { font-size: min(2.5rem, 9.4vw); white-space: nowrap; }
+.heat.panel { --w: 94px; }
+.heat.panel small { font-size: 0.86rem; white-space: nowrap; }
+.btn.small { font-size: 0.9rem; letter-spacing: 0; }
+/* Meters are tubes. */
+.meter, .tostage span { height: 14px; border: 2px solid var(--pe); background: rgba(22, 26, 82, 0.22); }
+.meter > i, .tostage i { background: linear-gradient(#8DF0E9, var(--turq) 60%); }
+/* The build moment: the same light as a win, parts as plates. */
+.overlay.build { background: repeating-conic-gradient(from -5deg at 50% 40%, rgba(255, 255, 255, 0.18) 0 10deg, transparent 10deg 20deg), radial-gradient(70% 55% at 50% 40%, #FFE682, transparent 75%), linear-gradient(#FCCD42, var(--cap)); }
+.buildin .parts li { border: 2px solid var(--pe); background: linear-gradient(var(--s1), var(--s2)); box-shadow: 0 3px 0 var(--pl), inset 0 2px 0 #fff; }
+
+/* ── Oda: rendered pieces ─────────────────────────────────────────────────────────────────────────────────────────
+   The things are grey glazed renders (img/oda); the colour is multiplied over them, so one picture serves all eight
+   colours and a colour change is still a repaint. One plank per row; a thing stands on the plank's top face. */
+.oda-room, .demo .oda-room { background:
+  linear-gradient(112deg, transparent 22%, rgba(255, 255, 255, 0.34) 22% 37%, transparent 37% 41%, rgba(255, 255, 255, 0.26) 41% 53%, transparent 53%),
+  repeating-linear-gradient(90deg, rgba(170, 110, 50, 0.05) 0 2px, transparent 2px 34px),
+  linear-gradient(#FCEFD9, #F3D3A0); }
+.oda-shelves { container-type: inline-size; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); }
+.oda-plank, .oda-slot { --ph: 14.1cqw; }
+.demo:not(.big) .oda-plank, .demo:not(.big) .oda-slot { --ph: 15px; }
+.oda-plank { grid-column: 1 / -1; align-self: end; height: var(--ph); background: url(../img/oda/raf.png) center / 100% 100% no-repeat; pointer-events: none; }
+.oda-slot, .demo .oda-slot, .demo.big .oda-slot { place-items: end center; min-width: 0; padding: 4px 2px calc(var(--ph) * 0.84); }
+.oda-slot::before, .demo .oda-slot::before, .demo.big .oda-slot::before { left: 24%; right: 24%; bottom: calc(var(--ph) * 0.76); height: calc(var(--ph) * 0.2);
+  border-radius: 50%; background: rgba(84, 48, 14, 0.34); }
+.oda-slot:not(:has(.oda-thing))::before { display: none; }
+.oda-thing { position: relative; display: block; height: min(100%, 124px); min-width: 0; max-width: 96%; aspect-ratio: 1;
+  background: center bottom / contain no-repeat color-mix(in srgb, var(--c) 90%, #fff); background-blend-mode: multiply;
+  -webkit-mask: center bottom / contain no-repeat; mask: center bottom / contain no-repeat; }
+/* The glaze: the brightest part of the same render, laid back over the colour as white. */
+.oda-thing::after { content: ''; position: absolute; inset: 0; background: inherit; background-color: transparent; background-blend-mode: normal;
+  filter: brightness(0.55) contrast(20); mix-blend-mode: screen; opacity: 0.6; }
+.oda-slot.hit .oda-thing { animation: flyup 0.5s ease-in 0.08s forwards; }
+.oda-slot.hit::after, .oda-slot.show::after, .oda-slot.bad::after { inset: 2% 4% calc(var(--ph) * 0.62); border-width: 4px; border-radius: 18px; }
+
+/* ── Ayır: rendered pieces ────────────────────────────────────────────────────────────────────────────────────────
+   The card's shape and the bucket's paint are grey renders tinted like Oda's things; the bucket itself is a picture. */
+.ay-tok { position: relative; display: block; width: 78%; aspect-ratio: 1; pointer-events: none;
+  background: center / contain no-repeat color-mix(in srgb, var(--c) 92%, #fff); background-blend-mode: multiply;
+  -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
+.ay-tok::after { content: ''; position: absolute; inset: 0; background: inherit; background-color: transparent; background-blend-mode: normal;
+  filter: brightness(0.55) contrast(20); mix-blend-mode: screen; opacity: 0.7; }
+.ay-card { border: 2px solid var(--pe); background: linear-gradient(#fff, var(--s1)); box-shadow: 0 5px 0 var(--pl), inset 0 2px 0 #fff; }
+.ay-card.held { outline: 0; box-shadow: 0 10px 0 rgba(20, 23, 90, 0.28), inset 0 2px 0 #fff; scale: 1.05; }
+.ay-bin.bucket, .demo .ay-bin.bucket, .demo.big .ay-bin.bucket { overflow: visible; border-radius: 0; background: url(../img/ayir/kova.png) center bottom / contain no-repeat; }
+.ay-bin.bucket::before, .demo .ay-bin.bucket::before, .demo.big .ay-bin.bucket::before { content: none; }
+.ay-bin.b1.bucket { scale: -1 1; }
+.ay-paint, .demo .ay-paint, .demo.big .ay-paint { position: absolute; inset: 0; align-self: stretch; width: 100%; height: 100%; aspect-ratio: auto; margin: 0; border: 0; border-radius: 0;
+  background: url(../img/ayir/boya.png) center bottom / contain no-repeat color-mix(in srgb, var(--c) 94%, #fff); background-blend-mode: multiply;
+  -webkit-mask: url(../img/ayir/boya.png) center bottom / contain no-repeat; mask: url(../img/ayir/boya.png) center bottom / contain no-repeat; }
+.ay-bin.bucket.near { outline: 0; translate: 0 -8px; }
+.ay-bin.stencil { border: 2px solid #8A5A0C; box-shadow: 0 4px 0 #6E4708, inset 0 2px 0 rgba(255, 255, 255, 0.6); }
+
+/* ── Bardak: rendered cup and ball ───────────────────────────────────────────────────────────────────────────────
+   The drawn cup stays in the markup for its proportions and is hidden; the picture is painted on the button. */
+.bd-cup { background: url(../img/bardak/bardak.png) center bottom / contain no-repeat; }
+.bd-cup svg { visibility: hidden; }
+.bd-cup.wrong { opacity: 0.45; }
+.bd-cup::after { content: ''; position: absolute; left: 6%; right: 6%; bottom: -3%; z-index: -1; height: 12%; border-radius: 50%; background: rgba(20, 70, 48, 0.3); }
+.bd-ball { border: 0; border-radius: 0; background: url(../img/bardak/top.png) center / contain no-repeat; }
+
+/* ── Scenes that were still drawn like a diagram ──────────────────────────────────────────────────────────────────
+   Odak: no graph paper under the disc, a pool of light instead; the disc is a button with a lip.
+   Kule: the board is a sky, the pedestal is stone. */
+:is(.stage, .board.dark) .focusfield { background: radial-gradient(62% 40% at 50% 44%, rgba(255, 255, 255, 0.5), transparent 72%); }
+.focus { border-color: var(--pe); box-shadow: 0 7px 0 rgba(22, 26, 82, 0.3), inset 0 4px 0 rgba(255, 255, 255, 0.45); }
+.focus.fake { box-shadow: 0 5px 0 rgba(22, 26, 82, 0.14); }
+.demo .focus { box-shadow: 0 3px 0 rgba(22, 26, 82, 0.3), inset 0 2px 0 rgba(255, 255, 255, 0.45); }
+.board:has(> .stackfield) { background: linear-gradient(#CDEFF0, #FFFDF6 78%); }
+.pedestal { background: repeating-linear-gradient(0deg, rgba(22, 26, 82, 0.1) 0 2px, transparent 2px 16px), linear-gradient(90deg, #E4DAC2, #FFFDF6 30%, #F1E8D2 70%, #D8CDB2);
+  box-shadow: inset 0 4px 0 rgba(255, 255, 255, 0.8); }
+
+/* ── The bottom menu: a slim bar, and what matters rises out of it ───────────────────────────────────────────────
+   54px of the screen, no more. A tab you are not on is its picture alone; the tab you are on is a tongue that rises out
+   of the bar with a larger picture and its name. The match button stands on the bar and overlaps the screen above it,
+   so it is the largest thing down here without making the bar taller. The pictures are the gold set (img/ui/nav-*):
+   gold reads on indigo, the navy set does not. */
+.phone { background: var(--tb-b, var(--bg)); }
+#nav { position: relative; z-index: 4; display: grid; grid-template-columns: 1fr 1fr 96px 1fr 1fr; grid-template-rows: 52px; align-items: stretch; justify-content: normal;
+  height: calc(54px + env(safe-area-inset-bottom)); margin: 0; padding: 0 8px env(safe-area-inset-bottom);
+  border: 0; border-top: 2px solid var(--rim); border-radius: 20px 20px 0 0; background: linear-gradient(#3A3EBC, var(--tray)); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.2); }
+#nav button { width: auto; height: 100%; justify-content: center; gap: 0; padding: 0; color: #FFE27A; font: 400 0.7rem/1 var(--display); letter-spacing: 0.02em; }
+#nav button > i { z-index: 1; width: 44px; height: 40px; border: 0; border-radius: 0; background: none; box-shadow: none; transition: transform 0.18s cubic-bezier(0.3, 1.5, 0.5, 1); }
+#nav button > span { position: relative; z-index: 1; }
+#nav button:not(.on):not(.go) > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#nav button:not(.on):not(.go) > i { opacity: 0.9; }
+#nav button:not(.on):not(.go):active > i { transform: scale(0.88); }
+/* The tab you are on: a tongue of lighter indigo that stands 10px above the bar. */
+#nav button.on::before { content: ''; position: absolute; inset: -10px 4px 0; border: 2px solid var(--rim); border-bottom: 0; border-radius: 16px 16px 0 0;
+  background: linear-gradient(#6A70EE, #4247C6); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3); }
+#nav button.on { justify-content: flex-end; padding-bottom: 6px; }
+#nav button.on > i { background: none; box-shadow: none; transform: translateY(-5px) scale(1.2); }
+#nav button.dot > i::after { right: 2px; top: 2px; border-color: var(--tray); }
+#nav button.go { align-self: end; justify-self: center; width: 88px; height: 60px; margin: 0 0 10px; gap: 0; border-radius: 22px; font-size: 0.72rem; letter-spacing: 0.04em; color: #fff; }
+#nav button.go u { width: 54px; margin: 3px 0 0; }
+#nav button.go u i { height: 4px; }
+#nav .go b.left { display: none; }
+
+/* ── A game's page: one line of header, then the game ────────────────────────────────────────────────────────────
+   Back, picture, name, standing, "?". No sentence about what kind of game it is and no rule under the header:
+   the example is the page. The three figures are one row of small pills, not three cards. */
+.ihead.slim { gap: 10px; margin-top: 0; }
+.ihead.slim h1 { flex: 1 1 0; min-width: 0; overflow: hidden; font-size: 1.55rem; line-height: 1.1; white-space: nowrap; text-overflow: ellipsis; }
+.ihead.slim > .chip { flex: none; cursor: pointer; }
+.ihead.slim > .help { flex: none; margin-left: 0; align-self: center; }
+.btn.back.only { flex: none; width: 40px; padding: 0; }
+.btn.back.only::before { margin: 0 -3px 0 0; }
+.block:has(> .ihead.slim) { padding-bottom: 2px; margin-bottom: 22px; }
+.stats.line { gap: 6px; }
+.stats.line > div { flex-direction: row; justify-content: center; align-items: baseline; gap: 5px; padding: 7px 4px 6px; border-radius: 14px; }
+.stats.line b { font-size: 1rem; }
+.stats.line span:not(.ico) { font-size: 0.74rem; }
+
+/* ── League table: strips of the tray ────────────────────────────────────────────────────────────────────────────
+   Cream rows with a thin name and a grey country read as a contacts list. A row is a strip of the same indigo tray as
+   the rival card: name in the display face, place in a small disc, points large. Your own row is the gold one.
+   The week's prize is gold too: gold is what you win. */
+.lb { gap: 7px; }
+.lb li:not(.cut) { min-height: 46px; padding-left: 9px; }
+.lb li:not(.cut):not(.me) { border-color: #7379F2; background: linear-gradient(#4A4FD2, #373BB6); box-shadow: 0 var(--cl, 3px) 0 var(--tray-lo), inset 0 2px 0 rgba(255, 255, 255, 0.2);
+  color: #fff; --text: #fff; --mut: #C9CDFF; }
+.lb li.go:not(.me):active { background: #3236A8; box-shadow: 0 1px 0 var(--tray-lo), inset 0 2px 0 rgba(255, 255, 255, 0.2); }
+.lb li.me { border-color: #A8700F; box-shadow: 0 var(--cl, 3px) 0 #8A5A0C, inset 0 2px 0 rgba(255, 255, 255, 0.7); }
+.lb li.me.go:active { box-shadow: 0 1px 0 #8A5A0C, inset 0 2px 0 rgba(255, 255, 255, 0.7); }
+.lb .nm strong { font: 400 1.02rem/1.2 var(--display); letter-spacing: 0.01em; }
+.lb .nm small { display: none; }
+.lb .rk { background: rgba(255, 255, 255, 0.16); color: inherit; font-weight: 400; }
+.lb li.me .rk { background: var(--ink); color: #fff; }
+.lb .n { font-weight: 600; }
+.lb .pts { font: 400 1.1rem/1 var(--display); }
+.lb li:not(.me) em { background: var(--block); color: var(--ink); }
+.prizerow { border-color: #A8700F; background: linear-gradient(#FFF6D6, #FFE08A); box-shadow: 0 var(--cl, 4px) 0 #8A5A0C, inset 0 2px 0 rgba(255, 255, 255, 0.8); }
+.prizerow:active { box-shadow: 0 1px 0 #8A5A0C, inset 0 2px 0 rgba(255, 255, 255, 0.8); }
+
+/* ── Avatars: glossy mascot heads ────────────────────────────────────────────────────────────────────────────────
+   The heads are whole (no neck running out of the frame), so they sit in the middle of the crest with a little air. */
+.crest img { width: 88%; height: 88%; margin-top: 0; }
+
+/* ── The match header: a scoreboard and two tubes ────────────────────────────────────────────────────────────────
+   The scoreboard is a strip of the indigo tray: two faces, the rounds won as gold lamps, and in a race the clock in the
+   middle. Under it the two runners move along dark tubes. No brown, no second pill hanging under the block. */
+.score { min-height: 46px; padding: 5px 7px; border: 2px solid var(--pe); border-radius: 18px; background: linear-gradient(#3F44C6, var(--tray)); box-shadow: 0 3px 0 var(--pl), inset 0 2px 0 rgba(255, 255, 255, 0.22);
+  color: #fff; --text: #fff; --mut: #C9CDFF; }
+.score .sd b { font: 400 0.98rem/1 var(--display); letter-spacing: 0.01em; }
+.score .lbl { color: #C9CDFF; }
+.score .dots { gap: 5px; }
+.score .dots i { width: 12px; height: 12px; border: 0; background: rgba(10, 12, 60, 0.45); box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.25); }
+.score .dots i.on { background: linear-gradient(#FFE27A, var(--block)); box-shadow: 0 0 0 2px rgba(255, 226, 122, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.7); }
+.score .lbl.clockin { display: grid; place-items: center; }
+.score .lbl > .seam { position: static; min-height: 0; margin: 0; padding: 0; gap: 5px; border: 0; background: none; box-shadow: none; color: #fff; font: 400 1.2rem/1 var(--display); font-variant-numeric: tabular-nums; translate: none; }
+.score .lbl > .seam.alarm { color: #FFB0A8; animation: throb 0.7s ease-in-out infinite; }
+.block.race { gap: 8px; margin-bottom: 18px; padding-bottom: 2px; }
+.heat { --w: 36px; gap: 2px; }
+.lane { height: 30px; }
+.lane .rail { left: 14px; height: 12px; margin-top: -6px; border: 2px solid var(--pe); background: #23267F; box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.3); }
+.lane .rail::before { background: linear-gradient(#8AF0E2, var(--turq)); }
+.lane.op .rail::before { background: linear-gradient(#FFA79A, var(--red)); }
+.lane.me.close .rail::before { background: linear-gradient(#8BE9A0, var(--green)); }
+.lane .run { top: 0; }
+.lane small { color: var(--ink); line-height: 30px; }
+.heat .fin { width: 5px; background: repeating-linear-gradient(var(--pe) 0 4px, #fff 4px 8px); }
+
+/* ── One table for every game ────────────────────────────────────────────────────────────────────────────────────
+   A game used to be played on its own pastel (salmon for the drum, mint for the cups, pink for sums): six more colours
+   that belong to nothing else in the app. Every game is now played on the same indigo table as the rest, with a pool of
+   light under the pieces. Only the room keeps its wall, because shelves need one. A game's own colour stays on its
+   pieces and on its tile. */
+.st-vault, .st-felt, .st-beat, .st-sort, .st-focus { --sa: #5A5FE2; --sb: #3135A6; }
+#screen:has(> .game.table.stage:not(.st-room)), #screen:has(> .demo.introscene :is(.st-vault, .st-felt, .st-beat, .st-sort, .st-focus)) { background: #5A5FE2; }
+#screen > .game.table.stage:not(.st-room), #screen > .game.table:not(.stage) {
+  background: radial-gradient(88% 46% at 50% 47%, rgba(184, 191, 255, 0.5), transparent 72%), linear-gradient(#5A5FE2, #3135A6); background-color: #3135A6;
+  color: #fff; --text: #fff; --mut: #D5D8FF; }
+.demo .board.dark:not(.st-room) { background: radial-gradient(88% 46% at 50% 47%, rgba(184, 191, 255, 0.5), transparent 72%), linear-gradient(#5A5FE2, #3135A6); }
+/* What stands straight on the table is light; what needs a light ground gets a cream tray of its own. */
+#screen > .game.table:not(.stage) > .say:not(.good):not(.bad) { color: #fff; }
+#screen > .game.table:not(.stage) > .say.good, #screen > .game.table.stage:not(.st-room) > .say.good { color: #A6F5BC; }
+#screen > .game.table:not(.stage) > .say.bad, #screen > .game.table.stage:not(.st-room) > .say.bad { color: #FFB9B1; }
+#screen > .game.table:not(.stage) > .thead span { color: #fff; }
+#screen > .game.table:not(.stage) .eq { color: #fff; }
+#screen > .game.table:not(.stage) .eq i { opacity: 0.7; }
+#screen > .game.table .field:has(> .crowd) { border: 2px solid var(--pe); border-radius: 24px; background: linear-gradient(var(--s1), var(--s2)); box-shadow: 0 4px 0 var(--pl), inset 0 2px 0 #fff; }
+.bd-felt { background: none; }
+.bd-felt::before { border-color: rgba(255, 255, 255, 0.35); }
+.an-swipe b { border-color: rgba(255, 255, 255, 0.6); }
+
+/* ── Home: neighbours are faces, and the top row carries only what counts ────────────────────────────────────────
+   Five neighbours used to be five copies of the same small palace. A neighbour is now their face; the seal between you
+   stays on the corner. Sound and the demo tools moved behind one "more" button. */
+.nbs { gap: 14px; }
+.nb { width: 68px; }
+.nb .frame { width: 68px; height: 68px; place-items: center; border-radius: 22px; background: none; }
+.nb .pal { display: none; }
+.nb .pface { position: static; display: block; }
+.nb .pface .crest { --s: 64px !important; border: 0; border-radius: 20px; }
+.nb .stampmark { left: -5px; top: -5px; z-index: 1; }
+.nb small { color: #fff; font: 400 0.84rem/1.1 var(--display); }
+.hud .round.more { color: var(--ink); }
+.btn.soundsw { justify-content: flex-start; gap: 12px; }
+
+/* ── A game's page: the example is a square card in the middle, not a tall sheet with air above and below ──────── */
+.demo.big:not(.introscene) { flex: 0 1 auto; aspect-ratio: 1; margin-block: auto; }
+:is(.stage, .board.dark) .focusfield { background: none; }
+.bd-cup { filter: brightness(1.35) saturate(1.15); }
+
+/* ── No yellow where it holds nothing ────────────────────────────────────────────────────────────────────────────
+   A game's page and a practice used to open with a yellow slab that carried only a name. The name now stands on the
+   table; yellow stays for the home screen, the match and its ceremony. */
+.block.bare { margin-bottom: 10px; padding-bottom: 0; background: none; color: #fff; }
+.block.bare::after { display: none; }
+.block.bare h1, .block.bare h2 { color: #fff; text-shadow: 0 2px 0 rgba(22, 26, 82, 0.35); }
+.block.bare h2 { font-size: 1.3rem; }
+.block.bare + .game.table.stage > .thead { top: 6px; }
+.scenepage > .demo.big.introscene { --top: 30px; margin-top: -10px; }
+
+/* The room is a card on the same table as every other game: its wall no longer takes over the whole screen. */
+#screen:has(> .game.table.stage.st-room), #screen:has(> .demo.introscene .st-room) { background: #5A5FE2; }
+#screen > .game.table.stage.st-room { background: radial-gradient(88% 46% at 50% 47%, rgba(184, 191, 255, 0.5), transparent 72%), linear-gradient(#5A5FE2, #3135A6); background-color: #3135A6; }
+#screen > .game.table.stage.st-room > .board { align-self: center; width: calc(100% - 28px); margin: 52px 0 16px; border: 2px solid var(--pe); border-radius: 26px; background: linear-gradient(#FFE8C2, #ECBC74); box-shadow: 0 5px 0 var(--pl); }
+.demo.big.introscene > .board.dark.st-room { inset: 14px 16px calc(var(--foot) - 4px); border: 2px solid var(--pe); border-radius: 26px; box-shadow: 0 5px 0 var(--pl); overflow: hidden; }
+.demo.big.introscene:has(> .scenetop:not(:empty)) > .board.dark.st-room { top: var(--top); }
+.demo.big.introscene .st-room .oda-room { padding: 10px 14px; }
+/* The strip that used to carry a table's tint up under the yellow curve has nothing left to do. */
+#screen > .game.table:not(.stage), #screen > .game.table:not(.stage):has(+ .hint) { box-shadow: none; }
+#screen > .game.table:not(.stage):has(> .board.held) { background: linear-gradient(#B4506E, #7A3060); }
+
+/* ── The way out of a match: no cross over the scoreboard ───────────────────────────────────────────────────────── */
+.phone.has-quit #screen > .block > .vswrap:first-child, .phone.has-quit #screen > .verdict > .vswrap:first-child { margin-left: 0; }
+.phone:has(#screen .vswrap) > .quitx { display: none; }
+.btn.quitx { position: absolute; z-index: 7; top: calc(16px + env(safe-area-inset-top)); left: 14px; width: 40px; height: 38px; min-height: 0; padding: 0; }
+.score { cursor: pointer; }
+.score .sd { min-width: 0; }
+.score .sd b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ── Match end: the score in the middle of the scoreboard, and numbers that say which way they went ─────────────── */
+.score .lbl > .final { color: #fff; font: 400 1.5rem/1 var(--display); letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+.prizes > div.up b { color: #15803D; }
+.prizes > div.down b { color: #C2302B; }
+.prizes > div > span { font-size: 0.78rem; }
+.notice b { padding: 6px 12px; border: 2px solid var(--pe); border-radius: 12px; background: linear-gradient(#fff, var(--s2)); box-shadow: 0 2px 0 var(--pl); font: 400 0.86rem/1 var(--display); text-decoration: none; }
+#screen:has(> .game.table) { background: #5A5FE2; }
+.block.bare { box-shadow: none; border: 0; }
+
+/* ---------- The village (js/village.js): one cream ground on the table, and everything on it is a thing to touch ---------- */
+.ky-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; }
+.ky-top h1 { font-size: 1.6rem; }
+.ky-top .tally { cursor: pointer; }
+.tally.bump { animation: ky-bump 0.32s cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes ky-bump { 40% { transform: scale(1.22); } }
+.cost > span { display: inline-flex; align-items: center; gap: 3px; }
+.cost > span + span { margin-left: 7px; }
+.cost .short b { color: var(--red); }
+/* A price that is not covered yet: the button goes back to cream, so it reads as "not yet" and the missing part shows in red. */
+.btn.primary.cant, .block .btn.primary.cant { border-color: var(--pe); background: linear-gradient(#fff, var(--s2) 64%); box-shadow: 0 var(--lw) 0 var(--pl), inset 0 2px 0 rgba(255, 255, 255, 0.6); color: var(--ink); -webkit-text-stroke: 0; text-shadow: none; }
+.sheet .stats.earn > div { text-align: center; }
+
+.ky-land {
+  position: relative; display: flex; flex-direction: column; justify-content: space-evenly; gap: 8px;
+  min-height: max(440px, 100cqh - 222px); padding: 14px 10px 16px;
+  border: 2px solid var(--pe); border-radius: 26px; box-shadow: 0 5px 0 var(--pl), inset 0 2px 0 #fff;
+  /* a worn path from the palace gate down to the edge, over the ground */
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M50 36C50 50 22 50 26 64S70 76 62 100' fill='none' stroke='%23EDD9A6' stroke-width='30' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center / 100% 100% no-repeat,
+    radial-gradient(90% 46% at 50% 20%, rgba(255, 255, 255, 0.85), transparent 72%), linear-gradient(#FFF7E2, #F6E6BE);
+  color: var(--ink); --text: var(--ink); --mut: #636A86;
+}
+.ky-row { position: relative; display: flex; align-items: flex-end; justify-content: space-around; }
+.ky-row.top { justify-content: space-between; }
+.ky-row.low { padding: 0 4%; }
+/* A thing on the ground: its picture, the flat shade it stands on, and whatever it has to say floating over it. */
+.ky-obj { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 0; border: 0; background: none; color: var(--ink); }
+.ky-obj > .pic { display: block; }
+.ky-obj:not(.empty):not(.shut)::before { content: ''; position: absolute; z-index: -1; left: 6%; right: 6%; top: var(--foot, 62px); height: 18px; border-radius: 50%; background: rgba(150, 112, 34, 0.2); }
+.ky-obj:not(:disabled):active { transform: translateY(2px) scale(0.97); }
+.ky-obj:disabled { opacity: 1; }
+.ky-tag { display: inline-flex; align-items: center; gap: 4px; min-height: 26px; padding: 0 9px; border: 2px solid var(--pe); border-radius: 99px; background: linear-gradient(#fff, var(--s2)); box-shadow: 0 2px 0 var(--pl), inset 0 1px 0 #fff; color: var(--ink); font: 400 0.9rem/1 var(--display); white-space: nowrap; }
+.ky-tag .cost { font: inherit; }
+/* What a thing holds, ready to be taken: a gold capsule that bobs. */
+.ky-bub { position: absolute; z-index: 2; left: 50%; top: -12px; translate: -50% 0; display: inline-flex; align-items: center; gap: 3px; min-height: 28px; padding: 0 10px 0 5px; border: 2px solid #A8700F; border-radius: 99px; background: linear-gradient(#FFE682, var(--block)); box-shadow: 0 3px 0 #A8700F, inset 0 2px 0 rgba(255, 255, 255, 0.6); color: var(--ink); font: 400 1rem/1 var(--display); font-variant-numeric: tabular-nums; animation: ky-bob 1.8s ease-in-out infinite; pointer-events: none; }
+.ky-bub.big { min-height: 32px; font-size: 1.15rem; }
+@keyframes ky-bob { 50% { translate: -50% -5px; } }
+
+.ky-palace { position: relative; display: flex; flex-direction: column; align-items: center; width: 58%; }
+.ky-palace .scene { width: 100%; cursor: pointer; }
+.ky-palace .scene::before { width: 100%; background: radial-gradient(closest-side, rgba(247, 197, 49, 0.42), rgba(247, 197, 49, 0.16) 70%, transparent); }
+.ky-palace .ky-tag { position: relative; z-index: 3; margin-top: -12px; cursor: pointer; }
+.ky-palace .ky-tag:active { translate: 0 2px; box-shadow: 0 0 0 var(--pl), inset 0 1px 0 #fff; }
+
+.ky-grove { --foot: 60px; width: 22%; }
+.ky-row.low .ky-grove { width: 26%; }
+.ky-fill { display: block; width: 56px; max-width: 100%; height: 9px; border: 2px solid var(--pe); border-radius: 99px; background: #fff; overflow: hidden; }
+.ky-fill u { display: block; width: 0; height: 100%; background: linear-gradient(#FFD75A, var(--cap)); transition: width 0.9s linear; }
+.ky-grove.full .ky-fill u { background: linear-gradient(var(--go-a), var(--go-b)); }
+.ky-grove.shut > .pic, .ky-log.none > .pic { filter: brightness(0); opacity: 0.13; }
+.ky-grove.shut .ky-tag, .ky-log.none .ky-tag { margin-top: -18px; }
+
+.ky-plot { --foot: 58px; width: 30%; min-height: 104px; justify-content: flex-end; }
+.ky-plot .tier i { width: 15px; height: 15px; }
+.ky-spot { display: grid; place-items: center; width: 62px; height: 62px; border: 2px dashed rgba(26, 33, 72, 0.3); border-radius: 50%; background: rgba(255, 255, 255, 0.55); color: #8D93B0; }
+.ky-spot i { font: 400 1.9rem/1 var(--display); font-style: normal; }
+.ky-plot.ready .ky-spot { border: 2px solid var(--go-edge); background: linear-gradient(var(--go-a), var(--go-b)); box-shadow: 0 4px 0 var(--go-lo), inset 0 2px 0 rgba(255, 255, 255, 0.35); color: #fff; animation: ky-ready 1.6s ease-in-out infinite; }
+@keyframes ky-ready { 50% { transform: scale(1.07); } }
+
+.ky-log { --foot: 84px; }
+.ky-log .ky-bub { left: 26%; top: -6px; }
+/* Who it has to be won from: a play-green plate under the log with the swords and that face. */
+.ky-vs { display: inline-flex; align-items: center; gap: 5px; min-height: 34px; margin-top: -16px; padding: 0 5px 0 9px; border: 2px solid var(--go-edge); border-radius: 99px; background: linear-gradient(var(--go-a), var(--go-b)); box-shadow: 0 3px 0 var(--go-lo), inset 0 2px 0 rgba(255, 255, 255, 0.35); position: relative; z-index: 2; }
+.ky-vs .crest { border: 2px solid #fff; }
+@container (max-height: 720px) {
+  .ky-land { gap: 4px; padding-top: 10px; padding-bottom: 12px; }
+  .ky-log:not(.none) > .pic { width: 92px !important; height: 92px !important; }
+  .ky-log { --foot: 70px; }
+  .ky-log .ky-bub { top: 6px; }
+}
+.ky-log:not(.none) > .pic { animation: ky-nudge 2.6s ease-in-out infinite; }
+@keyframes ky-nudge { 6% { rotate: -3deg; } 12% { rotate: 3deg; } 18% { rotate: 0deg; } }
+
+/* The wood on its way from a grove to the count. */
+.ky-fly { position: absolute; z-index: 30; display: inline-flex; align-items: center; gap: 3px; padding: 3px 10px 3px 5px; border: 2px solid #A8700F; border-radius: 99px; background: linear-gradient(#FFE682, var(--block)); box-shadow: 0 3px 0 #A8700F; color: var(--ink); font: 400 1.1rem/1 var(--display); pointer-events: none; }
+
+/* Home: the village at the palace's feet. */
+.ky-home { position: absolute; z-index: 2; bottom: 15%; display: grid; padding: 0; border: 0; background: none; color: var(--ink); }
+.ky-home.l { left: -10px; }
+.ky-home.r { right: -8px; }
+.ky-home:active { transform: translateY(2px) scale(0.96); }
+.ky-home .ky-bub { top: -14px; }
+.ky-home .ky-vs { position: absolute; left: -8px; bottom: -8px; min-height: 0; margin: 0; padding: 3px; border-radius: 50%; }
+.when span { display: inline-flex; align-items: center; gap: 2px; margin-left: 8px; vertical-align: -3px; }
+.when b { font: 400 0.9rem/1 var(--display); color: var(--ink); }
+
+/* The big log on its result screen; what the league does to the land, in the wood sheet. */
+.ky-won { display: grid; place-items: center; }
+.ky-won.lost .pic { filter: grayscale(1); opacity: 0.55; }
+.ky-rich { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 0.92rem; line-height: 1.3; }
+.ky-stage { width: auto; height: 92px; }
+button.ky-loose { cursor: pointer; }
