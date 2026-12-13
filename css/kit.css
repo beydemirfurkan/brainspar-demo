@@ -568,7 +568,7 @@ html[data-masa='krem'] .timeline li.wk { color: var(--goldt); }
 
 .ky-land {
   position: relative; display: flex; flex-direction: column; justify-content: space-evenly; gap: 8px;
-  min-height: max(440px, 100cqh - 222px); padding: 14px 10px 16px;
+  flex: none; min-height: max(506px, 100cqh - 236px); margin-top: 12px; padding: 24px 10px 16px;
   border: 2px solid var(--pe); border-radius: 26px; box-shadow: 0 5px 0 var(--pl), inset 0 2px 0 #fff;
   /* a worn path from the palace gate down to the edge, over the ground */
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M50 36C50 50 22 50 26 64S70 76 62 100' fill='none' stroke='%23EDD9A6' stroke-width='30' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center / 100% 100% no-repeat,
@@ -584,6 +584,10 @@ html[data-masa='krem'] .timeline li.wk { color: var(--goldt); }
 .ky-obj:not(.empty):not(.shut)::before { content: ''; position: absolute; z-index: -1; left: 6%; right: 6%; top: var(--foot, 62px); height: 18px; border-radius: 50%; background: rgba(150, 112, 34, 0.2); }
 .ky-obj:not(:disabled):active { transform: translateY(2px) scale(0.97); }
 .ky-obj:disabled { opacity: 1; }
+/* Not opened yet: it keeps its place on the ground and is not there. */
+.ky-gone { visibility: hidden; pointer-events: none; }
+/* Unseen visits, counted on the palace. */
+.ky-bub.ky-news { left: auto; right: 6%; top: 8px; translate: 0 0; border-color: var(--red-lo); background: linear-gradient(var(--red-a), var(--red-b)); box-shadow: 0 3px 0 var(--red-lo), inset 0 2px 0 rgba(255, 255, 255, 0.45); color: #fff; animation: none; }
 .ky-tag { display: inline-flex; align-items: center; gap: 4px; min-height: 26px; padding: 0 9px; border: 2px solid var(--pe); border-radius: 99px; background: linear-gradient(#fff, var(--s2)); box-shadow: 0 2px 0 var(--pl), inset 0 1px 0 #fff; color: var(--ink); font: 400 0.9rem/1 var(--display); white-space: nowrap; }
 .ky-tag .cost { font: inherit; }
 /* What a thing holds, ready to be taken: a gold capsule that bobs. */
@@ -613,7 +617,7 @@ html[data-masa='krem'] .timeline li.wk { color: var(--goldt); }
 @keyframes ky-ready { 50% { transform: scale(1.07); } }
 
 .ky-log { --foot: 84px; }
-.ky-log .ky-bub { left: 26%; top: -6px; }
+.ky-log .ky-bub { left: 58%; top: -8px; }
 /* Who it has to be won from: a play-green plate under the log with the swords and that face. */
 .ky-vs { display: inline-flex; align-items: center; gap: 5px; min-height: 34px; margin-top: -16px; padding: 0 5px 0 9px; border: 2px solid var(--go-edge); border-radius: 99px; background: linear-gradient(var(--go-a), var(--go-b)); box-shadow: 0 3px 0 var(--go-lo), inset 0 2px 0 rgba(255, 255, 255, 0.35); position: relative; z-index: 2; }
 .ky-vs .crest { border: 2px solid #fff; }
@@ -629,13 +633,7 @@ html[data-masa='krem'] .timeline li.wk { color: var(--goldt); }
 /* The wood on its way from a grove to the count. */
 .ky-fly { position: absolute; z-index: 30; display: inline-flex; align-items: center; gap: 3px; padding: 3px 10px 3px 5px; border: 2px solid #A8700F; border-radius: 99px; background: linear-gradient(#FFE682, var(--block)); box-shadow: 0 3px 0 #A8700F; color: var(--ink); font: 400 1.1rem/1 var(--display); pointer-events: none; }
 
-/* Home: the village at the palace's feet. */
-.ky-home { position: absolute; z-index: 2; bottom: 15%; display: grid; padding: 0; border: 0; background: none; color: var(--ink); }
-.ky-home.l { left: -10px; }
-.ky-home.r { right: -8px; }
-.ky-home:active { transform: translateY(2px) scale(0.96); }
-.ky-home .ky-bub { top: -14px; }
-.ky-home .ky-vs { position: absolute; left: -8px; bottom: -8px; min-height: 0; margin: 0; padding: 3px; border-radius: 50%; }
+/* Home: the streak beside the date. */
 .when span { display: inline-flex; align-items: center; gap: 2px; margin-left: 8px; vertical-align: -3px; }
 .when b { font: 400 0.9rem/1 var(--display); color: var(--ink); }
 
@@ -645,3 +643,169 @@ html[data-masa='krem'] .timeline li.wk { color: var(--goldt); }
 .ky-rich { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 0.92rem; line-height: 1.3; }
 .ky-stage { width: auto; height: 92px; }
 button.ky-loose { cursor: pointer; }
+
+/* ---------- The workshop (js/bench.js): a cream tray of wells; two of a kind put together become the next piece ---------- */
+.bn-top { justify-content: flex-start; }
+.bn-top h1 { flex: 1; min-width: 0; }
+.bn-order { display: flex; align-items: center; gap: 10px; min-height: 64px; margin-top: 10px; padding: 7px 10px; border: 2px solid var(--pe); border-radius: 20px; background: linear-gradient(#fff, var(--s2)); box-shadow: 0 4px 0 var(--pl), inset 0 2px 0 #fff; color: var(--ink); }
+.bn-order.ready { border-color: var(--go-edge); box-shadow: 0 4px 0 var(--go-lo), inset 0 2px 0 #fff; }
+.bn-what { display: grid; place-items: center; flex: none; width: 48px; height: 48px; }
+.bn-what .ky-spot { width: 44px; height: 44px; }
+.bn-what .ky-spot i { font-size: 1.4rem; }
+.bn-needs { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; }
+.bn-need { display: inline-flex; align-items: center; gap: 4px; }
+.bn-need b { font: 400 1.05rem/1 var(--display); color: #8D93B0; font-variant-numeric: tabular-nums; }
+.bn-need.ok b { color: var(--go-edge); }
+.bn-need:not(.ok) .pic { filter: grayscale(0.85); opacity: 0.6; }
+.bn-done { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
+.bn-order .btn { flex: none; }
+
+.bn-board { display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(5, 1fr); gap: 6px; width: min(100%, 100cqh - 330px); aspect-ratio: 1; margin: 12px auto 0; padding: 10px; border: 2px solid var(--pe); border-radius: 26px; background: linear-gradient(#FFF7E2, #F6E6BE); box-shadow: 0 5px 0 var(--pl), inset 0 2px 0 #fff; touch-action: none; user-select: none; -webkit-user-select: none; }
+.bn-cell { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 14px; background: rgba(150, 112, 34, 0.13); box-shadow: inset 0 3px 0 rgba(150, 112, 34, 0.14); color: var(--ink); -webkit-tap-highlight-color: transparent; }
+.bn-cell .pic { width: 86% !important; height: 86% !important; object-fit: contain; pointer-events: none; }
+.bn-cell.has { cursor: grab; }
+.bn-cell.sel { background: linear-gradient(#FFE682, var(--block)); box-shadow: inset 0 0 0 2px #A8700F; }
+.bn-cell.sel .pic { transform: translateY(-3px) scale(1.06); }
+.bn-cell.lifted .pic { opacity: 0.22; }
+.bn-cell.pop .pic { animation: bn-pop 0.34s cubic-bezier(0.3, 1.7, 0.5, 1); }
+@keyframes bn-pop { 0% { transform: scale(0.4); } 100% { transform: scale(1); } }
+.bn-cell.hint .pic { animation: bn-hint 0.9s ease-in-out; }
+@keyframes bn-hint { 20% { transform: rotate(-9deg) scale(1.08); } 45% { transform: rotate(8deg) scale(1.08); } 70% { transform: rotate(-4deg); } }
+.bn-ghost { position: absolute; z-index: 40; translate: -50% -62%; pointer-events: none; }
+.bn-ghost .pic { display: block; }
+
+.bn-piles { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; }
+.bn-pile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; flex: none; width: 96px; padding: 6px 6px 7px; border: 2px solid var(--pe); border-radius: 20px; background: linear-gradient(#fff, var(--s2)); box-shadow: 0 4px 0 var(--pl), inset 0 2px 0 #fff; color: var(--ink); }
+.bn-pile:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--pl), inset 0 2px 0 #fff; }
+.bn-pile b { position: absolute; right: -6px; top: -9px; min-width: 30px; padding: 4px 8px; border: 2px solid #A8700F; border-radius: 99px; background: linear-gradient(#FFE682, var(--block)); box-shadow: 0 2px 0 #A8700F; font: 400 1.05rem/1 var(--display); text-align: center; }
+.bn-pile span { font: 400 0.92rem/1 var(--display); }
+.bn-pile.off .pic { filter: grayscale(0.9); opacity: 0.5; }
+.bn-pile.off b { border-color: var(--pe); background: #fff; box-shadow: 0 2px 0 var(--pl); color: #8D93B0; }
+/* The whole rule, drawn: two of a kind, an arrow, the next piece. */
+.bn-rule { display: inline-flex; align-items: center; gap: 2px; padding: 6px 12px; border-radius: 99px; background: rgba(255, 255, 255, 0.14); }
+.bn-rule i { margin: 0 4px; font: 400 1.2rem/1 var(--display); font-style: normal; color: #fff; }
+.bn-rule .pic + .pic { margin-left: -8px; }
+
+/* The workshop standing in the village. */
+.ky-bench { --foot: 88px; margin-inline: -6px 4px; }
+.ky-bench.todo > .pic { animation: ky-ready 1.6s ease-in-out infinite; }
+.ky-bench.todo .ky-tag { min-height: 30px; padding: 0 14px; border-color: var(--go-edge); background: linear-gradient(var(--go-a), var(--go-b)); box-shadow: 0 3px 0 var(--go-lo), inset 0 2px 0 rgba(255, 255, 255, 0.35); color: #fff; font-size: 1rem; text-shadow: 0 2px 0 var(--go-edge); }
+.ky-bench .ky-tag { margin-top: -10px; position: relative; z-index: 2; }
+.bn-mark { padding: 0 7px; }
+.bn-mark .pic + .pic { margin-left: -9px; }
+@container (max-height: 720px) {
+  .bn-order { min-height: 54px; margin-top: 6px; padding-block: 4px; }
+  .bn-board { margin-top: 8px; }
+  .bn-piles { margin-top: 10px; }
+  .bn-pile .pic { width: 42px !important; height: 42px !important; }
+  .ky-bench > .pic { width: 92px !important; height: 92px !important; }
+  .ky-bench { --foot: 72px; }
+}
+
+/* ---------- Home with one job: the palace stands alone, as large as the screen allows ---------- */
+.hubrow .scene { width: min(330px, 100%, 100cqh - 430px); }
+
+/* ---------- Oyunlar: the day's puzzle and a challenge to send, as two plates above the collection ---------- */
+.gquick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gq { position: relative; display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 66px; padding: 8px 10px; border: 2px solid var(--pe); border-radius: 20px; background: linear-gradient(#fff, var(--s2)); box-shadow: 0 4px 0 var(--pl), inset 0 2px 0 #fff; color: var(--ink); text-align: left; }
+.gq:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--pl), inset 0 2px 0 #fff; }
+.gq > span:last-child { display: grid; gap: 2px; min-width: 0; }
+.gq strong { font: 400 0.98rem/1.1 var(--display); }
+.gq small { font-size: 0.72rem; font-weight: 700; color: #636A86; }
+.gq.dot::after { content: ''; position: absolute; right: -4px; top: -4px; width: 14px; height: 14px; border: 2px solid #fff; border-radius: 50%; background: var(--coral); }
+
+/* ---------- Dialogs (A.dialog): a sheet capped in the block's yellow, with a picture and a title, like every screen ---------- */
+.sheet.dlg > div { gap: 14px; padding-top: 0; }
+.dcap { display: flex; align-items: center; gap: 12px; flex: none; margin: 0 -20px; padding: 16px 62px 14px 20px; border-bottom: 3px solid var(--cap-lo); border-radius: 27px 27px 22px 22px / 27px 27px 12px 12px; background: linear-gradient(#FFE682, var(--block) 55%, var(--cap)); box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.55); color: var(--ink); }
+.dcap h2 { margin: 0; padding: 0; font-size: 1.45rem; line-height: 1.05; }
+.sheet.dlg .x { top: 18px; z-index: 2; }
+.sheet h3 { margin: 0; font-size: 1.05rem; }
+.sheet input[type='text'] { width: 100%; min-height: 52px; padding: 0 16px; border: 2px solid var(--pe); border-radius: 16px; background: var(--s1); box-shadow: inset 0 3px 0 rgba(26, 33, 72, 0.1); color: var(--ink); font-weight: 600; }
+.namerow { display: flex; align-items: center; gap: 10px; }
+
+/* How a week works: the group as one bar, the player standing on it. */
+.wk { position: relative; display: grid; gap: 6px; padding-top: 34px; }
+.wk-me { position: absolute; left: clamp(16px, var(--x), calc(100% - 16px)); top: 0; translate: -50% 0; }
+.wk-me::after { content: ''; position: absolute; left: 50%; bottom: -7px; translate: -50% 0; border: 6px solid transparent; border-top-color: var(--pe); border-bottom: 0; }
+.wk-bar { display: grid; grid-template-columns: 5fr 10fr 5fr; height: 46px; border: 2px solid var(--pe); border-radius: 16px; background: linear-gradient(#fff, var(--s3)); box-shadow: 0 4px 0 var(--pl); overflow: hidden; }
+.wk-bar span { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; font: 400 0.98rem/1 var(--display); color: var(--ink); white-space: nowrap; }
+.wk-bar span + span { border-left: 2px solid var(--pe); }
+.wk-bar i { font-size: 0.7rem; font-style: normal; }
+.wk-bar .up { background: linear-gradient(var(--go-a), var(--go-b)); color: #fff; text-shadow: 0 2px 0 var(--go-edge); }
+.wk-bar .down { background: linear-gradient(var(--red-a), var(--red-b)); color: #fff; text-shadow: 0 2px 0 var(--red-lo); }
+.wk-ends { display: flex; align-items: center; justify-content: space-between; min-height: 30px; }
+.wk-ends span { display: inline-flex; align-items: center; gap: 5px; font: 400 0.88rem/1 var(--display); color: var(--ink); }
+.wk-pts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.wk-pts > div, .wk-podium > div { display: grid; justify-items: center; align-content: start; gap: 2px; padding: 10px 4px; border: 2px solid var(--pe); border-radius: 18px; background: linear-gradient(#fff, var(--s3)); box-shadow: 0 4px 0 var(--pl), inset 0 2px 0 #fff; color: var(--ink); }
+.wk-pts b { font: 400 1.5rem/1 var(--display); }
+.wk-pts span { font-size: 0.74rem; font-weight: 700; color: #636A86; text-align: center; }
+.wk-pips { display: flex; align-items: center; gap: 4px; height: 34px; text-decoration: none; }
+.wk-pips i { width: 9px; height: 20px; border: 1.5px solid var(--go-edge); border-radius: 5px; background: linear-gradient(var(--go-a), var(--go-b)); }
+.wk-podium { display: grid; grid-template-columns: 1fr 1.14fr 1fr; align-items: end; gap: 8px; }
+.wk-podium span { font: 400 1rem/1 var(--display); }
+.wk-podium b { font: 400 1.3rem/1 var(--display); font-variant-numeric: tabular-nums; }
+.wk-podium .p1 { padding-top: 18px; background: linear-gradient(#FFE682, var(--block)); }
+.wk-podium .p1 b { font-size: 1.55rem; }
+.wk-podium .p2 { background: linear-gradient(#fff, #D9DEF0); }
+.wk-podium .p3 { background: linear-gradient(#FCE8D2, #EDBE93); }
+.wk-rest { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.wk-rest .chip b { margin-right: 2px; }
+
+/* Settings: a switch on a plate, and the prototype's tools set apart. */
+.setrow { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 14px; border: 2px solid var(--pe); border-radius: 20px; background: linear-gradient(#fff, var(--s3)); box-shadow: 0 4px 0 var(--pl), inset 0 2px 0 #fff; color: var(--ink); font: 400 1.15rem/1 var(--display); }
+.setrow > span:not(.ico) { flex: 1; text-align: left; }
+.setrow:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--pl), inset 0 2px 0 #fff; }
+.switch { position: relative; flex: none; width: 56px; height: 32px; border: 2px solid var(--pe); border-radius: 99px; background: #C5CAE0; box-shadow: inset 0 3px 0 rgba(26, 33, 72, 0.16); transition: background-color 0.15s; }
+.switch::after { content: ''; position: absolute; left: 2px; top: 2px; width: 24px; height: 24px; border: 2px solid var(--pe); border-radius: 50%; background: #fff; box-sizing: border-box; transition: left 0.15s; }
+.setrow[aria-pressed='true'] .switch { border-color: var(--go-edge); background: linear-gradient(var(--go-a), var(--go-b)); }
+.setrow[aria-pressed='true'] .switch::after { left: 26px; border-color: var(--go-edge); }
+.demobox { display: grid; gap: 10px; padding: 12px; border: 2px dashed rgba(26, 33, 72, 0.3); border-radius: 22px; background: rgba(26, 33, 72, 0.05); }
+.demobox h3 { font-size: 0.92rem; color: #636A86; }
+.demobox .demogrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dtool { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 54px; padding: 6px 10px; border: 2px solid var(--pe); border-radius: 16px; background: linear-gradient(#fff, var(--s3)); box-shadow: 0 3px 0 var(--pl), inset 0 2px 0 #fff; color: var(--ink); font: 400 0.92rem/1.1 var(--display); text-align: left; }
+.dtool:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--pl), inset 0 2px 0 #fff; }
+.dtool.red { border-color: var(--red-lo); background: linear-gradient(var(--red-a), var(--red-b)); box-shadow: 0 3px 0 var(--red-lo), inset 0 2px 0 rgba(255, 255, 255, 0.45); color: #fff; }
+/* Every other sheet that opens with a title wears the same cap, without a picture. */
+.sheet > div:has(> .x + h2) { padding-top: 0; }
+.sheet > div > .x + h2 { flex: none; margin: 0 -20px; padding: 18px 62px 16px 20px; border-bottom: 3px solid var(--cap-lo); border-radius: 27px 27px 22px 22px / 27px 27px 12px 12px; background: linear-gradient(#FFE682, var(--block) 55%, var(--cap)); box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.55); color: var(--ink); font-size: 1.45rem; line-height: 1.05; }
+.sheet > div:has(> .x + h2) > .x { top: 14px; z-index: 2; }
+
+/* ---------- The village grows with the league: the count on the edge of the ground, the next job, league land ---------- */
+.ky-count { position: absolute; z-index: 4; left: 50%; top: -17px; translate: -50% 0; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px 0 8px; border: 2px solid var(--pe); border-radius: 99px; background: linear-gradient(#fff, var(--s2)); box-shadow: 0 3px 0 var(--pl), inset 0 2px 0 #fff; color: var(--ink); font: 400 1rem/1 var(--display); white-space: nowrap; cursor: pointer; }
+.ky-count:active { translate: -50% 2px; box-shadow: 0 1px 0 var(--pl), inset 0 2px 0 #fff; }
+.ky-count b { font-weight: 400; font-variant-numeric: tabular-nums; }
+.ky-count i { display: block; width: 46px; height: 9px; border: 2px solid var(--pe); border-radius: 99px; background: #fff; overflow: hidden; }
+.ky-count u { display: block; height: 100%; background: linear-gradient(var(--go-a), var(--go-b)); }
+.ky-row.mid { padding: 0 8%; }
+.ky-row.low { justify-content: space-evenly; }
+.ky-point { position: absolute; z-index: 5; left: 50%; top: -20px; width: 22px; height: 18px; translate: -50% 0; background: linear-gradient(#FFE682, var(--cap)); clip-path: polygon(0 0, 100% 0, 50% 100%); filter: drop-shadow(0 2px 0 #8A5A0A); animation: ky-point 0.9s ease-in-out infinite; pointer-events: none; }
+@keyframes ky-point { 50% { translate: -50% 7px; } }
+.ky-hey { animation: ky-hey 0.5s ease-in-out 2; }
+@keyframes ky-hey { 30% { rotate: -5deg; scale: 1.08; } 70% { rotate: 5deg; scale: 1.08; } }
+.ky-ward { position: relative; flex: none; display: flex; flex-direction: column; margin-top: 18px; padding: 28px 10px 14px; border: 2px solid var(--pe); border-radius: 26px; box-shadow: 0 5px 0 var(--pl), inset 0 2px 0 #fff; background: radial-gradient(90% 80% at 50% 10%, rgba(255, 255, 255, 0.85), transparent 72%), linear-gradient(#FFF7E2, #F6E6BE); color: var(--ink); --text: var(--ink); --mut: #636A86; }
+.ky-ward .ky-row { justify-content: space-evenly; align-items: flex-end; }
+.ky-ward .ky-grove { width: 26%; }
+.ky-wardname { position: absolute; z-index: 3; left: 50%; top: -17px; translate: -50% 0; display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0 12px 0 6px; border: 2px solid var(--pe); border-radius: 99px; background: linear-gradient(#fff, var(--s2)); box-shadow: 0 3px 0 var(--pl), inset 0 2px 0 #fff; font: 400 0.98rem/1 var(--display); white-space: nowrap; }
+/* Land not reached yet: a fenced field on the table, the league's crest on its gate. */
+.ky-ward.shut { flex-direction: row; align-items: center; justify-content: space-evenly; width: 100%; min-height: 104px; padding: 12px 10px; border: 2px dashed rgba(255, 255, 255, 0.5); box-shadow: none; background: rgba(13, 15, 70, 0.34); color: #fff; cursor: pointer; }
+.ky-ward.shut:active { transform: translateY(2px); }
+.ky-ward.shut .ky-point { top: -12px; }
+.ky-ghost { display: grid; place-items: center; width: 26%; opacity: 0.2; filter: brightness(0) invert(1); }
+.ky-ghost .ky-spot { background: none; border-color: #000; color: #000; }
+.ky-gatepost { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.ky-gatepost .ky-tag { margin-top: -8px; position: relative; }
+.ky-anit { --foot: 58px; width: 30%; min-height: 104px; justify-content: flex-end; }
+.ky-anit.empty .ky-spot .badge { filter: grayscale(1); opacity: 0.45; }
+.ky-anit.ready .ky-spot { border: 2px solid var(--go-edge); background: linear-gradient(var(--go-a), var(--go-b)); box-shadow: 0 4px 0 var(--go-lo), inset 0 2px 0 rgba(255, 255, 255, 0.35); animation: ky-ready 1.6s ease-in-out infinite; }
+.ky-anit.ready .ky-spot .badge { filter: none; opacity: 1; }
+.ky-plinth { position: relative; display: grid; justify-items: center; padding-bottom: 16px; }
+.ky-plinth .badge { position: relative; z-index: 1; filter: drop-shadow(0 3px 0 rgba(26, 33, 72, 0.25)); }
+.ky-plinth::after { content: ''; position: absolute; left: 50%; bottom: 0; width: 58px; height: 22px; translate: -50% 0; border: 2px solid var(--pe); border-radius: 8px 8px 6px 6px; background: linear-gradient(#fff, #C9CFE6); box-shadow: 0 4px 0 var(--pl), inset 0 2px 0 #fff; }
+.ky-plot > .ky-point, .ky-anit > .ky-point { top: auto; bottom: 100px; }
+#screen:has(> .ky-land) { padding-bottom: 22px; }
+/* A short screen: the palace gives a little, so the ground keeps its air and the first league land still shows under it. */
+@container (max-height: 720px) {
+  .ky-land { min-height: 488px; }
+  .ky-palace { width: 50%; }
+  .ky-plot { min-height: 96px; }
+}

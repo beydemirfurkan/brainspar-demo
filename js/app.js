@@ -50,10 +50,11 @@
     // Visits: seals taken in other palaces and the player's own that somebody holds, today's challenges, and what happened at home.
     seals: { taken: [], lost: {} }, seenSeals: false, raids: null, news: [], seat: null, seenPct: 0,
     // The courtyard: stone to spend, the plots owned, what stands on each ({ k: kind, f: floor }), the home game.
-    stone: 0, yard: { plots: 2, slots: [null, null, null], used: null },
+    stone: 0, yard: { plots: 2, slots: [null, null, null, null], used: null },
     // The village (js/village.js): wood in hand, each grove as the moment it was last emptied (0: it stands full),
     // the big log lying there ({ g: game, opp, n: wood, tries }), and how many turned up today.
-    wood: 0, village: { groves: [{ at: 0 }], big: null, logs: null, lastBig: null },
+    // and the workshop's board (js/bench.js): twenty-five cells, each empty or one piece.
+    wood: 0, village: { groves: [{ at: 0 }], big: null, logs: null, lastBig: null, step: 0, seen: 0, reach: 0, reachSeen: 0, anit: {}, bench: { cells: Array(25).fill(null) } },
     // The shop: coins, league matches opened today on top of the free ones, and Plus (js/shop.js).
     jeton: 20, extra: 0, plus: false,
   });
@@ -80,11 +81,16 @@
     s.plus = s.plus === true;
     s.bonus = Number.isFinite(s.bonus) ? Math.max(0, Math.floor(s.bonus)) : 0;
     const y = s.yard || {}, fresh = A.fresh().yard;
-    s.yard = { plots: y.plots === 3 ? 3 : 2, slots: [0, 1, 2].map((i) => { const b = (y.slots || [])[i]; return b && b.k && b.k !== 'ev' && (b.f === 1 || b.f === 2) ? b : null; }), used: y.used || null };
+    s.yard = { plots: y.plots === 3 ? 3 : 2, slots: [0, 1, 2, 3].map((i) => { const b = (y.slots || [])[i]; return b && b.k && b.k !== 'ev' && (b.f === 1 || b.f === 2) ? b : null; }), used: y.used || null };
     const known = (id) => !!A.game(id);
     s.wood = Number.isFinite(s.wood) && s.wood > 0 ? Math.floor(s.wood) : 0;
-    const v = s.village || {}, groves = (Array.isArray(v.groves) ? v.groves : []).filter((g) => g && Number.isFinite(g.at)).slice(0, 3);
-    s.village = { groves: groves.length ? groves : [{ at: 0 }], big: v.big && known(v.big.g) && v.big.opp && v.big.n > 0 ? v.big : null, logs: v.logs || null, lastBig: v.lastBig || null };
+    const v = s.village || {}, groves = (Array.isArray(v.groves) ? v.groves : []).filter((g) => g && Number.isFinite(g.at)).slice(0, 6);
+    const board = v.bench && Array.isArray(v.bench.cells) ? v.bench.cells : [];
+    s.village = { groves: groves.length ? groves : [{ at: 0 }], big: v.big && known(v.big.g) && v.big.opp && v.big.n > 0 ? v.big : null, logs: v.logs || null, lastBig: v.lastBig || null, step: v.step | 0, seen: Number.isFinite(v.seen) ? v.seen : null,
+      // Land used to be bought with stone: whoever owns a third plot or grove from then keeps the first league land it stands on.
+      reach: Math.max(v.reach | 0, y.plots === 3 || groves.length > 2 || (y.slots || [])[2] ? 1 : 0), reachSeen: Number.isFinite(v.reachSeen) ? v.reachSeen : null,
+      anit: v.anit && typeof v.anit === 'object' ? v.anit : {},
+      bench: { cells: Array.from({ length: 25 }, (_, i) => (/^[ws][1-4]$/.test(board[i]) ? board[i] : null)) } };
     ['learned', 'stats', 'tried'].forEach((k) => s[k] && Object.keys(s[k]).forEach((id) => { if (!known(id)) delete s[k][id]; }));
     if (Array.isArray(s.lastGames)) s.lastGames = s.lastGames.filter(known);
     // A game taken out (Koşu) leaves no trace that a screen would try to draw: seals, plays, news, today's puzzle.
@@ -106,6 +112,7 @@
   A.ctx = {
     later(fn, ms) { const t = setTimeout(fn, ms); cleanup.push(() => clearTimeout(t)); return t; },
     every(fn, ms) { const t = setInterval(fn, ms); cleanup.push(() => clearInterval(t)); return t; },
+    undo(fn) { cleanup.push(fn); }, // anything else a screen must take back when it closes
     // Calls fn(dt) with the seconds since the last frame, until the screen changes. A stalled tab counts as one short frame.
     frame(fn) {
       let id = 0, last = performance.now();
@@ -143,7 +150,8 @@
           A.icon('duel', 30), h('span', null, 'Maç bul'), A.state && A.state.onboarded ? h('b', { class: 'left' + (left ? '' : ' none'), 'aria-hidden': 'true' }, String(left)) : null, h('u', { 'aria-hidden': 'true' }, Array.from({ length: pips }, (_, i) => h('i', { class: i + off < used ? 'used' : '' }))));
       }
       const [id, label, icon] = t;
-      const news = id === 'palace' && tab !== 'palace' && A.state && A.visit && (A.visit.unseen().length || A.yard.canBuild() || A.village.calls());
+      const news = !A.state || !A.visit || id === tab ? false : id === 'palace' ? A.visit.unseen().length || A.yard.canBuild() || A.village.calls()
+        : id === 'games' ? A.state.onboarded && !A.challenge.dailyDone() : false; // the day's puzzle waits on the Oyunlar tab
       return h('button', { type: 'button', class: (id === tab ? 'on' : '') + (news ? ' dot' : ''), 'aria-current': id === tab ? 'page' : null, onclick: () => A.go(id) },
         h('i', null, A.icon(icon, 38)), h('span', null, label));
     }));
@@ -171,6 +179,12 @@
         kids.flat(Infinity).filter((k) => k != null && k !== false)));
     layer.addEventListener('click', (e) => { if (e.target === layer) layer.remove(); });
     document.getElementById('phone').append(layer);
+    return layer;
+  };
+  // A sheet that is a small page of its own: capped in the block's yellow with a picture and a title, like every screen.
+  A.dialog = (pic, title, ...kids) => {
+    const layer = A.sheet(h('header', { class: 'dcap' }, pic, h('h2', null, title)), ...kids);
+    layer.classList.add('dlg');
     return layer;
   };
   // The example before a game fills the card it stands on: the largest zoom at which all of it still fits.
@@ -227,32 +241,37 @@
   };
   // Short of a price ({ stone, wood }): how much is missing and how much of it is in hand; the touched control shakes and the
   // count of what is missing answers. Stone is named first: it is the one that has to be won.
-  A.short = (price, el) => {
-    const k = (price.stone || 0) > A.state.stone ? 'stone' : 'wood', cost = price[k], have = A.state[k];
-    Lab.ui.toast([h('b', null, `${cost - have} ${k === 'stone' ? 'taş' : 'odun'} eksik`),
-      h('span', { class: 'have' }, h('i', { class: 'bar', style: { '--p': Math.round((100 * have) / cost) } }), h('small', null, `${have}/${cost}`))], 'need', h('span', { class: 'coin' }, A.pic(k === 'stone' ? 'ui/stone' : 'village/odun', 28)));
+  A.short = (price, el, stay) => {
+    const Y = A.yard, k = Object.keys(price).find((x) => Y.have(x) < price[x]) || Object.keys(price)[0], cost = price[k], have = Y.have(k), part = A.bench.part(k);
+    Lab.ui.toast([h('b', null, `${cost - have} ${part ? part.name.toLocaleLowerCase('tr') : k === 'stone' ? 'taş' : 'odun'} eksik`),
+      h('span', { class: 'have' }, h('i', { class: 'bar', style: { '--p': Math.round((100 * have) / cost) } }), h('small', null, `${have}/${cost}`))], 'need',
+    h('span', { class: 'coin' }, part ? A.bench.pic(k, 28) : A.pic(k === 'stone' ? 'ui/stone' : 'village/odun', 28)));
     A.fx.play('bad');
-    [el, ...document.querySelectorAll('#screen .tally.' + k)].forEach((x) => { if (!x) return; x.classList.remove('nope'); void x.offsetWidth; x.classList.add('nope'); });
+    // A missing piece is made in the workshop, so that is where the player is taken; stay: they are already there.
+    if (part && !stay) return A.go('bench');
+    [el, ...(part ? [] : document.querySelectorAll('#screen .tally.' + k))].forEach((x) => { if (!x) return; x.classList.remove('nope'); void x.offsetWidth; x.classList.add('nope'); });
   };
 
   // What a demo needs and a player never would: move the calendar, load a career, start over. One sheet, off the screens.
   A.demo = () => {
     const S = A.state, L = A.league;
     // Sound lives here too: one switch does not earn a place at the top of the home screen.
-    const snd = h('button', { class: 'btn soundsw', type: 'button', onclick: () => { S.sound = !S.sound; A.save(); paint(); } });
-    const paint = () => { snd.replaceChildren(A.icon(S.sound ? 'sound' : 'mute', 26), h('span', null, S.sound ? 'Ses açık' : 'Ses kapalı')); snd.setAttribute('aria-pressed', String(!!S.sound)); };
+    const snd = h('button', { class: 'setrow', type: 'button', onclick: () => { S.sound = !S.sound; A.save(); paint(); } });
+    const paint = () => { snd.replaceChildren(A.icon(S.sound ? 'sound' : 'mute', 30), h('span', null, 'Ses'), h('i', { class: 'switch', 'aria-hidden': 'true' })); snd.setAttribute('aria-pressed', String(!!S.sound)); snd.setAttribute('aria-label', S.sound ? 'Ses açık' : 'Ses kapalı'); };
     paint();
-    A.sheet(
-      h('h2', null, 'Ayarlar'),
+    const tool = (icon, label, fn, cls) => h('button', { class: 'dtool' + (cls ? ' ' + cls : ''), type: 'button', onclick: fn }, A.icon(icon, 30), h('span', null, label));
+    A.dialog(A.crest('Sen', 50, true), 'Ayarlar',
       snd,
-      h('h3', null, 'Demo'),
-      h('div', { class: 'demogrid' },
-        btn('Günü atla', () => { const r = L.nextDay(); if (r) A.go('weekend', r); else A.go('home'); }, 'small'),
-        btn('Haftayı bitir', () => A.go('weekend', L.endWeek()), 'small'),
-        btn('Örnek kariyer yükle', () => A.career.sample(), 'small'),
-        (S.plays || []).length ? btn('Test kaydını kopyala', async () => { const ok = await A.challenge.copy(A.playLog()); Lab.ui.toast(ok ? 'Test kaydı kopyalandı.' : 'Kopyalanamadı.', ok ? 'good' : 'bad'); }, 'small') : null,
-        btn('Prototipi sıfırla', () => { try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ } A.boot(); }, 'small red')),
-      h('p', { class: 'muted' }, A.visit.PROTO));
+      // The prototype's own tools, set apart from what a player would be given.
+      h('section', { class: 'demobox' },
+        h('h3', null, 'Demo araçları'),
+        h('div', { class: 'demogrid' },
+          tool('cal', 'Günü atla', () => { const r = L.nextDay(); if (r) A.go('weekend', r); else A.go('home'); }),
+          tool('trophy', 'Haftayı bitir', () => A.go('weekend', L.endWeek())),
+          tool('castle', 'Örnek kariyer yükle', () => A.career.sample()),
+          (S.plays || []).length ? tool('letter', 'Test kaydını kopyala', async () => { const ok = await A.challenge.copy(A.playLog()); Lab.ui.toast(ok ? 'Test kaydı kopyalandı.' : 'Kopyalanamadı.', ok ? 'good' : 'bad'); }) : null,
+          tool('cross', 'Prototipi sıfırla', () => { try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ } A.boot(); }, 'red')),
+        h('p', { class: 'muted' }, A.visit.PROTO)));
   };
   // Appends children to a screen, skipping empty ones and flattening lists.
   A.put = (el, ...kids) => el.append(...kids.flat(Infinity).filter((k) => k != null && k !== false));
@@ -296,7 +315,8 @@
     };
   };
 
-  // ---- Home: your palace on the block; under it where you stand this week, your rival, and who is next to you ----
+  // ---- Home has one job: your palace, where you stand this week, and the next match. The village lives on the Saray tab,
+  // the daily puzzle and the challenge on the Oyunlar tab, the neighbours on the Lig tab; a dot on a tab calls when one of them has something. ----
   A.screens.home = () => {
     const S = A.state, L = A.league, el = A.stage('home');
     const tbl = L.table(), pos = L.pos(), me = tbl[pos - 1];
@@ -307,11 +327,11 @@
     else if (zone === 'up' || pos <= 5) gap = S.league < 4 ? 'Yükselme hattındasın' : 'İlk beşte kal';
     else gap = tbl[4].p === me.p ? 'Hatla aynı puandasın' : `Yükselme hattına ${tbl[4].p - me.p} puan`;
 
-    const daily = A.challenge.dailyDone();
     const fresh = !S.onboarded; // has not played a match yet: no rival story
-    const rv = L.row(S.rival), rec = A.career.versus(S.rival), ahead = rv.p - me.p;
-    const side = (cls, icon, label, note, fn) => h('button', { class: 'side ' + cls, type: 'button', onclick: fn }, icon, h('span', null, label), note ? h('small', null, note) : null);
-    const scene = A.visit.pins(A.palace.scene());
+    const rv = L.row(S.rival), rec = A.career.versus(S.rival);
+    // The palace alone: what stands around it is the village's, a tab away.
+    const scene = h('div', { class: 'scene', role: 'img' });
+    A.palace.paint(scene, A.career.percent(), null);
     scene.addEventListener('click', () => A.go('palace'));
     // The rival: both scores as one bar, yours from the left.
     const share = me.p + rv.p ? Math.min(92, Math.max(8, Math.round((100 * me.p) / (me.p + rv.p)))) : 50;
@@ -320,19 +340,11 @@
         h('header', { class: 'hud' },
           h('div', { class: 'plate' }, A.crest('Sen', 42, true), h('div', null, h('strong', null, S.name || 'Sen'), h('span', null, `${S.mmr} reyting`))),
           h('button', { class: 'tally coin', type: 'button', 'aria-label': `Jeton: ${S.jeton}. Mağazayı aç`, onclick: () => A.go('shop') }, A.icon('coin', 20), h('b', null, String(S.jeton)), h('i', { class: 'plusdot', 'aria-hidden': 'true' }, '+')),
-          // Counts that are still zero say nothing yet: they appear once there is something to count.
-          S.stone ? A.count('stone', S.stone, 'Taş') : null,
-          fresh ? null : A.village.tally(),
           h('button', { class: 'round more', type: 'button', 'aria-label': 'Ayarlar', onclick: A.demo }, A.icon('more', 22))),
         h('div', { class: 'hubrow' },
           // The winning streak stands beside the date: the top row is for what is spent.
           h('p', { class: 'when' }, `${S.week}. hafta, ${S.day}. gün`, S.streak ? h('span', { role: 'img', 'aria-label': `${S.streak} maçlık galibiyet serisi` }, A.icon('flame', 16), h('b', null, S.streak)) : null),
-          scene,
-          // A newcomer sees one thing to do: the first match. The puzzle and the challenge come after it.
-          fresh ? null : side('l' + (daily ? ' done' : ''), A.icon('cal', 46), 'Günün bulmacası', daily ? `Yenisi ${A.challenge.clock(A.challenge.untilNew(), true)}` : null, () => A.go('daily')),
-          fresh ? null : side('r', A.icon('letter', 46), 'Arkadaşına meydan oku', null, () => A.challenge.create()),
-          // The village at the palace's feet: wood waiting in the groves, and a big log if one lies there.
-          A.village.homeBits()),
+          scene),
         A.seam('castle', fresh ? 'Her galibiyet sarayına bir parça ekler' : `Sarayın %${A.career.percent()} kuruldu`, () => A.go('palace'))),
       h('button', { class: 'stand ' + zone, type: 'button', 'aria-label': `${A.LEAGUES[S.league]} Ligi: tabloyu aç`, onclick: () => A.go('league') },
         h('b', { class: 'rank' }, me.o ? pos + '.' : '–'),
@@ -350,16 +362,15 @@
           h('strong', null, rv.name, rec.w + rec.l ? h('em', { role: 'img', 'aria-label': `Aranızda ${rec.w}-${rec.l}` }, A.icon('swords', 14), `${rec.w}-${rec.l}`) : null),
           h('div', { class: 'tug', role: 'img', 'aria-label': `Sen ${me.p} puan, ${rv.name} ${rv.p} puan` }, h('b', null, me.p), h('i', { style: { '--p': share + '%' } }), h('b', null, rv.p))),
         btn('Maç yap', () => A.startMatch({ opp: L.asOpp(rv) }), 'small primary')),
-      // The neighbours: their palaces, and the seals between you, as pictures.
-      // A newcomer has no neighbours yet: the road instead, five leagues and the game each one opens.
+      // A newcomer sees the road: five leagues and the game each one opens.
       fresh ? h('button', { class: 'road', type: 'button', 'aria-label': 'Ligler ve açtıkları oyunlar: lig sayfasını aç', onclick: () => A.go('league') },
         h('small', null, 'Her lig yeni bir oyun açar'),
         h('div', null, A.LEAGUES.map((n, i) => {
           const g = A.games.find((x) => A.opensAt(x) === i && i > 0);
           return h('span', { class: i ? 'far' : 'on' }, A.badge(i, i ? 30 : 36), g ? h('img', { src: `img/games/${g.id}.png`, alt: '', draggable: 'false' }) : h('b', null, A.games.filter((x) => !A.opensAt(x)).length + ' oyun'));
-        }))) : A.visit.strip());
-    // After the first match, once: how a seal is taken, in three moving pictures.
-    if (!fresh && !S.seenSeals && S.w + S.l >= 1) A.ctx.later(A.visit.explain, 700);
+        }))) : null);
+    // Once, the morning after the first night (that is when visitors start coming): how a seal is taken, in three moving pictures.
+    if (!fresh && !S.seenSeals && (S.week > 1 || S.day > 1)) A.ctx.later(() => { if (!document.querySelector('#phone .overlay')) A.visit.explain(); }, 700); // never over a sheet the player has just opened
   };
 
   // ---- Games: the collection. The game you are best at leads; the rest are cards on their own colour. ----
@@ -367,6 +378,7 @@
     const S = A.state, C = A.career, el = A.stage('games');
     const won = (g) => (S.stats[g.id] ? S.stats[g.id].won : 0);
     const stars = A.games.reduce((n, g) => n + C.tier(g.id), 0);
+    const daily = A.challenge.dailyDone();
     const best = A.games.filter((g) => S.learned[g.id]).sort((a, b) => C.tier(b.id) - C.tier(a.id) || won(b) - won(a))[0];
     const card = (g, big) => {
       const on = !!S.learned[g.id], open = A.isOpen(g), tier = C.tier(g.id);
@@ -384,6 +396,10 @@
       A.block('turn',
         h('header', { class: 'top' }, h('h1', null, 'Oyunlar'), h('span', { class: 'chip' }, `${A.games.filter(A.isOpen).length}/${A.games.length} açık`)),
         A.seam('star', `${stars}/${A.games.length * 4} yıldız`)),
+      // Two things to play outside the league: the day's puzzle (a dot until it is done) and a challenge to send.
+      S.onboarded ? h('div', { class: 'gquick' },
+        h('button', { class: 'gq' + (daily ? ' done' : ' dot'), type: 'button', onclick: () => A.go('daily') }, A.icon('cal', 44), h('span', null, h('strong', null, 'Günün bulmacası'), daily ? h('small', null, `Yenisi ${A.challenge.clock(A.challenge.untilNew(), true)}`) : null)),
+        h('button', { class: 'gq', type: 'button', onclick: () => A.challenge.create() }, A.icon('letter', 44), h('span', null, h('strong', null, 'Arkadaşına meydan oku')))) : null,
       best ? card(best, true) : null,
       h('div', { class: 'gcards' }, A.games.filter((g) => g !== best).map((g) => card(g))));
   };
@@ -458,28 +474,23 @@
       } else g.mount(area, g.practicePuzzle ? g.practicePuzzle() : g.make(0, freshRng()), A.api({ done }));
       // A stage game plays to the bottom edge: no sentence under it.
     }
+    // The end of a practice run wears what every result wears: the cap, the ribbon, and plates for what comes of it.
     function done() {
-      if (taste) {
-        const s = A.stage();
-        A.put(s,
-          h('div', { class: 'fill center' },
-            A.glyph(g.id, 96),
-            h('h1', { class: 'huge banner win' }, 'Nasıldı?'),
-            h('p', { class: 'rule' }, `${g.name}, ${A.LEAGUES[A.opensAt(g)]} Ligi'ne çıkınca maçlarında karşına çıkar.`)),
-          btn('Oyunlara dön', after, 'primary xl'));
-        A.fx.cue('win');
-        return;
-      }
-      A.state.learned[g.id] = true;
-      A.save();
+      const C = A.career, tile = (pic, big, small) => h('div', null, pic, h('b', null, big), h('span', null, small));
+      if (!taste) { A.state.learned[g.id] = true; A.save(); }
       const s = A.stage();
       A.put(s,
+        h('div', { class: 'verdict win learnt' },
+          A.glyph(g.id, 104),
+          h('h1', { class: 'huge banner win' }, taste ? 'Nasıldı?' : 'Öğrendin'),
+          h('p', { class: 'rule' }, g.name)),
         h('div', { class: 'fill center' },
-          A.glyph(g.id, 96),
-          h('h1', { class: 'huge banner win' }, 'Öğrendin'),
-          h('p', { class: 'rule' }, g.kind === 'race' ? `${g.name} lig maçlarında karşına çıkar.` : `${g.name} düelloda oynanır.`)),
+          h('div', { class: 'stats take' },
+            taste ? tile(A.badge(A.opensAt(g), 40), `${A.LEAGUES[A.opensAt(g)]} Ligi`, 'çıkınca maçlarına girer')
+              : g.kind === 'race' ? tile(A.icon('duel', 40), 'Lig maçı', 'artık karşına çıkar') : tile(A.icon('duel', 40), 'Düello', 'artık burada oynanır'),
+            taste ? null : tile(A.pips(C.tier(g.id), 4), C.TIERS[Math.max(1, C.tier(g.id)) - 1], 'oda kademesi'))),
         btn('Oyunlara dön', after, 'primary xl'),
-        btn('Bir daha dene', run));
+        taste ? null : btn('Bir daha dene', run));
       A.fx.cue('win');
     }
   };

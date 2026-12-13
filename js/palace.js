@@ -120,7 +120,7 @@
   P.gainBox = (gained) => {
     if (!gained || !gained.length) return null;
     A.ctx.later(() => P.ceremony(gained), 1300); // after the result itself has been seen
-    return h('button', { class: 'notice gained', type: 'button', onclick: () => A.go('palace', { fresh: gained.map((x) => x.id) }) },
+    return h('button', { class: 'notice gained', type: 'button', onclick: () => A.go('keep', { fresh: gained.map((x) => x.id) }) },
       h('span', { class: 'icons' }, gained.slice(0, 4).map((x) => P.partIcon(x.id, 26))),
       h('span', null, gained.length > 1 ? `Sarayına ${gained.length} parça eklendi` : gained[0].text),
       h('b', null, 'Gör'));
@@ -129,7 +129,9 @@
   // The parts that are counted and not chosen, as rings that close; the courtyard and the rooms have rows of their own.
   const RINGS = { kule: 'Kule', kapi: 'Kapı', kupa: 'Kupa', levha: 'Levha', muhur: 'Mühür' };
 
-  A.screens.palace = (arg) => {
+  // The palace's own page, a touch on the palace away: its five buildings, the counted parts, the rooms and their seals,
+  // who came by, and the logbook. Everything the career has built that is not a thing to touch in the village.
+  A.screens.keep = (arg) => {
     const S = A.state, el = A.stage('palace');
     const parts = C.parts(), pct = C.percent(), fresh = new Set((arg && arg.fresh) || []);
     const status = (p) => (
@@ -167,30 +169,46 @@
       'aria-label': `${s.name}: ` + (i < st ? 'kuruldu' : i === st ? 'şimdi bu' : `yüzde ${s.at} olunca`),
       onclick: () => toast(i < st ? `${s.name}: kuruldu.` : i === st ? `${s.name}: %${Math.round(P.within(pct) * 100)} bitti.` : `${s.name}: sarayın yüzde ${s.at} olunca yükselir.`) },
       h('img', { src: P.stagePic(i), alt: '', draggable: 'false' }), h('small', null, i > st ? '%' + s.at : s.name))));
-    // The palace on the village ground. A touch on it, or on the plate under it, opens what the career has built so far.
-    const inside = () => A.sheet(
-      h('div', { class: 'bhead' }, h('img', { class: 'ky-stage', src: P.stagePic(st), alt: '', draggable: 'false' }), h('div', null, h('h2', null, 'Zihin Sarayı'), h('span', { class: 'chip on' }, `${P.STAGES[st].name}: %${pct}`))),
-      path,
-      h('div', { class: 'rings' }, parts.filter((p) => RINGS[p.id]).map(ring)));
-    const scene = h('div', { class: 'scene' + (arg && arg.at ? '' : ' grow'), role: 'img' });
-    P.paint(scene, pct, null); // the courtyard's buildings stand on their own plots here, not at the palace's feet
-    A.visit.pins(scene);
-    scene.addEventListener('click', inside);
-    const palace = h('div', { class: 'ky-palace' }, scene,
-      h('button', { class: 'ky-tag', type: 'button', 'aria-label': `Zihin Sarayı, ${P.STAGES[st].name}: yüzde ${pct} kuruldu. Ayrıntıyı aç`, onclick: inside }, A.icon('castle', 18), h('b', null, '%' + pct)));
-    // A visitor who left with wood last night: said once, as the page opens (the panel below marks the night as seen).
-    const robbed = A.visit.unseen().filter((x) => x.wood);
-    if (robbed.length) A.ctx.later(() => toast(`${robbed[0].by} korundan ${robbed.reduce((n, x) => n + x.wood, 0)} odun götürdü.`, 'need', h('span', { class: 'coin' }, A.pic('village/odun', 28))), 500);
     A.put(el,
-      h('header', { class: 'ky-top' }, h('h1', null, 'Saray'), h('div', { class: 'row' }, A.yard.stoneChip(), A.village.tally())),
-      A.village.land(palace, A.yard.plots(fresh), fresh),
+      h('header', { class: 'ky-top bn-top' }, btn('Köy', () => A.go('palace'), 'small back'), h('h1', null, 'Zihin Sarayı'), h('span', { class: 'chip on' }, `${P.STAGES[st].name}: %${pct}`)),
+      path,
+      h('div', { class: 'rings' }, parts.filter((p) => RINGS[p.id]).map(ring)),
       // One grid for the rooms: each game's room carries its mastery stars and its seal, so the games are not shown twice.
       A.visit.panel(fresh),
       h('div', { class: 'row spread' }, h('h2', null, 'Kariyer defteri'), h('span', { class: 'chip', role: 'img', 'aria-label': `${S.w} galibiyet, ${S.l} yenilgi` }, A.icon('swords', 14), `${S.w}-${S.l}`)),
       log.length ? timeline(log.slice(0, 4)) : h('p', { class: 'muted' }, 'İlk maçınla ilk satır yazılır.'),
       log.length > 4 ? btn(`Tüm defter: ${log.length} satır`, () => A.sheet(h('h2', null, 'Kariyer defteri'), timeline(log.slice(0, 60))), 'small') : null);
-    // Coming back from a purchase: stay at the courtyard instead of jumping to the top.
     const at = arg && arg.at && document.getElementById(arg.at);
     if (at) el.scrollTop = Math.max(0, at.offsetTop - 70);
+  };
+
+  // The Saray tab is the village and nothing else: one ground, the palace in the middle of it, and what stands around it.
+  A.screens.palace = (arg) => {
+    const S = A.state, el = A.stage('palace'), K = A.village;
+    const pct = C.percent(), st = P.stageOf(pct), fresh = new Set((arg && arg.fresh) || []), step = K.step();
+    S.seenPct = Math.max(S.seenPct || 0, pct);
+    const inside = () => A.go('keep');
+    const scene = h('div', { class: 'scene' + (arg && arg.at ? '' : ' grow'), role: 'img' });
+    P.paint(scene, pct, null); // the courtyard's buildings stand on their own plots here, not at the palace's feet
+    A.visit.pins(scene);
+    scene.addEventListener('click', inside);
+    // Visits of the night that have not been looked at: a count on the palace, since that is where they are told.
+    const news = A.visit.unseen();
+    const palace = h('div', { class: 'ky-palace' }, scene,
+      news.length ? h('span', { class: 'ky-bub ky-news', role: 'img', 'aria-label': `${news.length} yeni ziyaret` }, A.icon('seal', 18), h('b', null, news.length)) : null,
+      h('button', { class: 'ky-tag', type: 'button', 'aria-label': `Zihin Sarayı, ${P.STAGES[st].name}: yüzde ${pct} kuruldu. Sarayın içini aç`, onclick: inside }, A.icon('castle', 18), h('b', null, '%' + pct)));
+    // A visitor who left with wood last night: said once.
+    const robbed = news.filter((x) => x.wood && !x.told);
+    if (robbed.length) {
+      robbed.forEach((x) => { x.told = true; });
+      A.ctx.later(() => toast(`${robbed[0].by} korundan ${robbed.reduce((n, x) => n + x.wood, 0)} odun götürdü.`, 'need', h('span', { class: 'coin' }, A.pic('village/odun', 28))), 500);
+    }
+    A.save();
+    A.put(el,
+      h('header', { class: 'ky-top' }, h('h1', null, 'Saray'), h('div', { class: 'row' }, step >= 2 || S.stone ? A.yard.stoneChip() : null, step >= 1 ? K.tally() : null)),
+      K.land(palace, A.yard.plots(fresh), fresh));
+    // What was just built may stand further down, on league land: the screen goes to it.
+    const made = [...fresh].map((k) => el.querySelector(`[data-k="${k}"]`)).find(Boolean);
+    if (made) made.scrollIntoView({ block: 'nearest' });
   };
 })();

@@ -46,17 +46,13 @@
   function withName(next) {
     const S = A.state;
     if (S.name) return next();
-    const el = A.stage();
     const input = h('input', { type: 'text', maxlength: 16, placeholder: 'Adın', 'aria-label': 'Adın' });
-    const go = () => { S.name = input.value.trim().slice(0, 16) || 'Oyuncu'; A.save(); next(); };
+    const go = () => { S.name = input.value.trim().slice(0, 16) || 'Oyuncu'; A.save(); layer.remove(); next(); };
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
-    A.put(el,
-      h('div', { class: 'ihead' }, A.crest('Sen', 64, true), h('div', null, h('h1', null, 'Seni nasıl tanısınlar?'))),
-      h('p', { class: 'rule' }, 'Bağlantını açan kişi bu adı görür.'),
-      input,
-      btn('Devam', go, 'primary xl'),
-      h('div', { class: 'fill' }),
-      btn('Vazgeç', () => A.go('home')));
+    const layer = A.dialog(A.icon('letter', 50), 'Seni nasıl tanısınlar?',
+      h('label', { class: 'namerow' }, A.crest('Sen', 46, true), input),
+      h('p', { class: 'muted' }, 'Bağlantını açan kişi bu adı görür.'),
+      btn('Devam', go, 'primary xl'));
     input.focus();
   }
 

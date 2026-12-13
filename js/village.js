@@ -12,8 +12,10 @@
   // Prototype pace: a grove fills in a few minutes, so it can be watched filling in a demo. A released game would count hours here.
   K.TICK = 40000;        // ms for one piece of wood in the first league
   K.CAP = 6;             // what one grove holds in the first league
-  K.GROVES = 3;
-  K.OPEN = [0, 10, 25];  // stone that opens each grove
+  // Land beyond the village's own: one piece for each league above the first, opened by reaching that league and never lost.
+  // Each carries a grove and one place to build: a plot for a building, or, in the two highest, that league's monument.
+  K.WARDS = [{ l: 1, plot: 2 }, { l: 2, plot: 3 }, { l: 3, anit: { w4: 3, s4: 4 } }, { l: 4, anit: { w4: 4, s4: 6 } }];
+  K.ALL = 8 + 6 + 2;     // everything there is to stand in a village: eight floors, six groves, two monuments
   K.LOGS = 3;            // big logs a day
   K.GAP = 60000;         // ms after one is settled before the next turns up
   K.SHARE = 0.3;         // the most a visitor carries off, of what stands uncollected
@@ -58,6 +60,46 @@
   K.botLoose = (row) => 2 + seeded(hash(row.name + '~' + day())).rnd(K.cap() * 2 - 1);
   K.loot = (row) => Math.max(1, Math.floor(K.botLoose(row) * K.SHARE));
 
+  // ---- How much of the village has opened ----
+  // Each thing turns up when what the player just did gives a reason to touch it, and never goes away again:
+  // 1 a grove (the first match) · 2 the workshop and a first plot (the first stone) ·
+  // 3 the big log, a second plot and a second grove (the first building). After that the village grows with the league.
+  K.step = () => {
+    const S = A.state, v = vil(), built = S.yard.slots.filter(Boolean).length, pieces = v.bench.cells.some(Boolean);
+    const at = !S.onboarded ? 0 : built >= 1 ? 3 : S.stone > 0 || pieces ? 2 : 1;
+    if (at > (v.step || 0)) v.step = at;
+    return Math.min(3, v.step || 0);
+  };
+  const OPENED = [null, null, 'Atölye açıldı: taşını ve odununu parçaya çevir.', 'Köy büyüdü: ikinci bir yer, ikinci bir koru ve büyük kütük.'];
+  // The highest league whose land is open.
+  K.reach = () => Math.min(4, Math.max(A.state.peak || 0, A.state.league || 0, vil().reach || 0));
+  // Which grove stands where: the village's own two, then one on each piece of open land. A grove that has opened is never taken back.
+  const seats = () => {
+    const step = K.step(), reach = K.reach();
+    let n = 0;
+    const own = [n++, step >= 3 ? n++ : -1], ward = K.WARDS.map((w) => (reach >= w.l ? n++ : -1));
+    const v = vil();
+    while (v.groves.length < n) v.groves.push({ at: now() });
+    return { own, ward, n };
+  };
+  // How much of everything stands, and the one thing to do next (k: what to point at in the scene).
+  K.count = () => (K.step() < 1 ? 0 : seats().n) + A.yard.floors(A.state.yard) + K.WARDS.filter((w) => w.anit && vil().anit[w.l]).length;
+  K.next = () => {
+    const S = A.state, Y = A.yard, y = S.yard, reach = K.reach();
+    if (K.step() < 2) return { k: null, say: 'Maç kazan: gelen taşla köyün kurulur.' };
+    const empty = y.slots.findIndex((x, i) => !x && Y.open(i));
+    if (empty >= 0) return { k: 'avlu-' + empty, say: 'Sıradaki iş: boş yere bir yapı kur.' };
+    const up = y.slots.findIndex((x) => x && x.f < 2 && !Y.kind(x.k).need(S));
+    if (up >= 0) return { k: 'avlu-' + up, say: `Sıradaki iş: ${Y.kind(y.slots[up].k).name}, ikinci kat.` };
+    const an = K.WARDS.find((w) => w.anit && reach >= w.l && !vil().anit[w.l]);
+    if (an) return { k: 'anit-' + an.l, say: `Sıradaki iş: ${A.LEAGUES[an.l]} anıtı.` };
+    const wait = y.slots.findIndex((x) => x && x.f < 2);
+    if (wait >= 0) { const kd = Y.kind(y.slots[wait].k); return { k: 'avlu-' + wait, say: `${kd.name}, ikinci kat. Önce: ${kd.need(S)}.` }; }
+    const shut = K.WARDS.find((w) => reach < w.l);
+    if (shut) return { k: 'ward-' + shut.l, say: `Sıradaki iş: ${A.LEAGUES[shut.l]} Ligi'ne çık, yeni arazi açılır.` };
+    return { k: null, say: 'Köyün tamam: kurulacak bir şey kalmadı.' };
+  };
+
   // ---- The big log ----
   const logs = () => { const v = vil(); if (!v.logs || v.logs.day !== day()) v.logs = { day: day(), n: 0, at: 0 }; return v.logs; };
   // One turns up when the player comes by: a few a day, never two at once, and not on the heels of the last.
@@ -65,7 +107,7 @@
     const S = A.state, v = vil(), lg = logs();
     // A second try that was walked away from was a try: that log is gone.
     if (v.big && v.big.tries >= 2) { v.big = null; lg.at = now(); }
-    if (!S.onboarded || v.big || lg.n >= K.LOGS || now() - lg.at < K.GAP) return v.big;
+    if (K.step() < 3 || v.big || lg.n >= K.LOGS || now() - lg.at < K.GAP) return v.big;
     const races = A.pool().filter((g) => g.kind === 'race'), other = races.filter((g) => g.id !== v.lastBig);
     lg.n++;
     v.big = { g: pick(other.length ? other : races).id, opp: L.nearOpp().name, n: K.bigSize(), tries: 0 };
@@ -73,7 +115,7 @@
     return v.big;
   };
   // Something here asks for the player: a grove that has stopped growing, or a log lying in the way.
-  K.calls = () => { const S = A.state; return !!S.onboarded && (!!vil().big || vil().groves.some((g) => K.ripe(g) >= K.cap())); };
+  K.calls = () => { const S = A.state, v = vil(); return !!S.onboarded && (!!v.big || v.groves.some((g) => K.ripe(g) >= K.cap()) || (v.reachSeen != null && K.reach() > v.reachSeen)); };
 
   const prize = (icon, value, label, tone) => h('div', { class: tone || null }, icon, h('b', null, value), h('span', null, label));
   // One round for the whole log. A lost round leaves splinters and one more try; the try is spent when the race starts.
@@ -167,21 +209,10 @@
   const bubble = (n, cls) => h('span', { class: 'ky-bub' + (cls ? ' ' + cls : '') }, A.icon('wood', 18), h('b', null, n));
 
   // ---- The village as a place: one ground, the palace in the middle of it, and everything on it answers a touch ----
-  // A grove: a bubble with what stands in it, and a bar that fills toward the cap. A closed one shows its price.
+  // A grove: a bubble with what stands in it, and a bar that fills toward the cap. One that has not opened keeps its place, unseen.
   const grove = (i, fresh) => {
     const v = vil(), g = v.groves[i];
-    if (!g) {
-      const next = i === v.groves.length, cost = { stone: K.OPEN[i] };
-      return h('button', { class: 'ky-obj ky-grove shut', type: 'button', disabled: next ? null : '', 'aria-label': `Kapalı koru: ${K.OPEN[i]} taş`,
-        onclick: (e) => {
-          if (!A.yard.pay(cost)) return A.short(cost, e.currentTarget);
-          v.groves.push({ at: now() });
-          C.note('Köye yeni bir koru açıldı.');
-          A.save();
-          A.go('palace', { fresh: ['koru-' + i], at: 'avlu' });
-        } },
-        A.pic('village/koru', 70), h('span', { class: 'ky-tag' }, next ? A.yard.price(cost) : A.icon('lock', 16)));
-    }
+    if (!g) return h('span', { class: 'ky-obj ky-grove ky-gone', 'aria-hidden': 'true' }, A.pic('village/koru', 82));
     const bar = h('u'), el = h('button', { class: 'ky-obj ky-grove' + (fresh && fresh.has('koru-' + i) ? ' new' : ''), type: 'button' }, A.pic('village/koru', 82), h('i', { class: 'ky-fill' }, bar));
     el.paint = () => {
       const n = K.ripe(g), cap = K.cap(), old = el.querySelector('.ky-bub');
@@ -211,46 +242,96 @@
       onclick: () => toast(more ? 'Yeni bir büyük kütük birazdan çıkar. Kazanan hepsini alır.' : 'Bugünün kütükleri bitti. Yarın yenileri çıkar.') },
       A.pic('village/kutuk', 84), h('span', { class: 'ky-tag' }, A.icon('clock', 16), more ? 'Birazdan' : 'Yarın'));
   };
-  // palace: the palace as the caller draws it. plots: the courtyard's three plots (js/yard.js). fresh: ids to bring in with a flourish.
+  // A league's monument: the league's crest on a plinth. It does nothing but stand there, which is the point of it.
+  const anit = (w, fresh) => {
+    const v = vil(), name = A.LEAGUES[w.l];
+    if (v.anit[w.l]) {
+      return h('button', { class: 'ky-obj ky-anit' + (fresh && fresh.has('anit-' + w.l) ? ' new' : ''), type: 'button', 'aria-label': `${name} anıtı`,
+        onclick: () => toast(`${name} anıtı: köyünün ${name} Ligi'ne çıktığının nişanı.`) }, h('span', { class: 'ky-plinth' }, A.badge(w.l, 62)));
+    }
+    const build = (e) => {
+      if (!A.yard.pay(w.anit)) return A.short(w.anit, e.currentTarget);
+      v.anit[w.l] = true;
+      C.note(`Köye ${name} anıtı dikildi.`);
+      A.save();
+      A.fx.cue('fanfare');
+      A.go('palace', { fresh: ['anit-' + w.l], at: 'avlu' });
+    };
+    return h('button', { class: 'ky-obj ky-anit empty' + (A.yard.can(w.anit) ? ' ready' : ''), type: 'button', 'aria-label': `${name} anıtı: ${A.yard.say(w.anit)}`,
+      onclick: () => A.dialog(A.badge(w.l, 50), `${name} anıtı`,
+        h('p', null, `Köyünün ${name} Ligi'ne çıktığının nişanı. Başka bir işi yok: dursun diye dikilir.`),
+        h('button', { class: 'btn primary xl' + (A.yard.can(w.anit) ? '' : ' cant'), type: 'button', onclick: build }, 'Dik', A.yard.price(w.anit))) },
+      h('span', { class: 'ky-spot' }, A.badge(w.l, 40)), h('span', { class: 'ky-tag' }, A.yard.price(w.anit)));
+  };
+  // palace: the palace as the caller draws it. plots: the courtyard's plots (js/yard.js). fresh: ids to bring in with a flourish.
+  // Returns the village's own ground and, under it, the land of each league: open, or fenced with that league's crest on the gate.
   K.land = (palace, plots, fresh) => {
+    const v = vil(), step = K.step(), was = v.seen == null ? step : v.seen, reach = K.reach(), reached = v.reachSeen == null ? reach : v.reachSeen;
     K.spawn();
-    const groves = [0, 1, 2].map((i) => grove(i, fresh));
+    const at = seats(), groves = [], bench = A.bench.spot();
+    const tree = (i) => { const x = grove(i, fresh); groves.push(x); return x; };
+    const own = at.own.map(tree);
     let log = logSpot();
+    plots.forEach((x, i) => { x.dataset.k = 'avlu-' + i; });
+    // What has not opened yet keeps its place and is not there; what opened just now comes in with a flourish.
+    const gate = (x, need) => {
+      if (step < need) { x.classList.add('ky-gone'); x.disabled = true; x.setAttribute('aria-hidden', 'true'); } else if (need > was) x.classList.add('new');
+      return x;
+    };
+    gate(own[0], 1); gate(own[1], 3);
+    gate(plots[0], 2); gate(plots[1], 3);
+    gate(bench, 2); gate(log, 3);
+    if (step > was && OPENED[step]) A.ctx.later(() => toast(OPENED[step], 'good'), 600);
+    // The count of everything that stands, on the edge of the ground; a touch says what is next and goes to it.
+    const next = K.next(), done = K.count();
+    const count = step < 1 ? null : h('button', { class: 'ky-count', type: 'button', 'aria-label': `Köy: ${K.ALL} işten ${done} tanesi tamam. ${next.say}`,
+      onclick: () => {
+        toast(next.say);
+        const t = next.k && document.querySelector(`#screen [data-k="${next.k}"]`);
+        if (!t) return;
+        t.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        t.classList.remove('ky-hey'); void t.offsetWidth; t.classList.add('ky-hey');
+      } },
+      A.icon('home', 20), h('span', null, 'Köy'), h('b', null, `${done}/${K.ALL}`), h('i', null, h('u', { style: { width: Math.round((100 * done) / K.ALL) + '%' } })));
     const land = h('section', { class: 'ky-land', id: 'avlu', 'aria-label': 'Köy' },
-      h('div', { class: 'ky-row top' }, groves[0], palace, groves[1]),
-      h('div', { class: 'ky-row mid' }, plots),
-      h('div', { class: 'ky-row low' }, groves[2], log));
+      count,
+      h('div', { class: 'ky-row top' }, own[0], palace, own[1]),
+      h('div', { class: 'ky-row mid' }, plots[0], plots[1]),
+      h('div', { class: 'ky-row low' }, bench, log));
+    // League land: nothing of it shows before the village itself has all opened.
+    const wards = step < 3 ? [] : K.WARDS.map((w, i) => {
+      const name = A.LEAGUES[w.l], holds = w.anit ? `bir koru ve ${name} anıtı` : 'bir yapı yeri ve bir koru';
+      if (reach < w.l) {
+        const x = h('button', { class: 'ky-ward shut', type: 'button', 'aria-label': `${name} arazisi: ${name} Ligi'ne çıkınca açılır`,
+          onclick: () => toast(`${name} Ligi'ne çıkınca açılır: ${holds}.`) },
+          h('span', { class: 'ky-ghost' }, A.pic('village/koru', 54)),
+          h('span', { class: 'ky-gatepost' }, A.badge(w.l, 48), h('span', { class: 'ky-tag' }, A.icon('lock', 16), `${name} Ligi`)),
+          h('span', { class: 'ky-ghost' }, w.anit ? A.badge(w.l, 46) : h('span', { class: 'ky-spot' }, h('i', null, '+'))));
+        x.dataset.k = 'ward-' + w.l;
+        return x;
+      }
+      const site = w.anit ? anit(w, fresh) : plots[w.plot];
+      if (w.anit) site.dataset.k = 'anit-' + w.l;
+      const x = h('section', { class: 'ky-ward' + (w.l > reached ? ' new' : ''), 'aria-label': `${name} arazisi` },
+        h('span', { class: 'ky-wardname' }, A.badge(w.l, 24), `${name} arazisi`),
+        h('div', { class: 'ky-row' }, tree(at.ward[i]), site));
+      x.dataset.k = 'ward-' + w.l;
+      return x;
+    });
+    // Land that opened since the last look: said once, and shown.
+    if (reach > reached) {
+      const w = K.WARDS.find((x) => x.l === reach), fresh1 = wards.find((x) => x.dataset.k === 'ward-' + reach);
+      if (w && fresh1) A.ctx.later(() => { toast(`${A.LEAGUES[reach]} arazisi açıldı: ${w.anit ? 'bir koru ve bir anıt yeri' : 'bir yapı yeri ve bir koru'}.`, 'good'); fresh1.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 700);
+    }
+    if (v.seen !== step || v.reachSeen !== reach) { v.seen = step; v.reachSeen = reach; A.save(); }
+    // The one thing to do next carries a pointer.
+    const mark = next.k && [land, ...wards].map((x) => (x.dataset.k === next.k ? x : x.querySelector(`[data-k="${next.k}"]`))).find(Boolean);
+    if (mark && !mark.classList.contains('ky-gone')) mark.append(h('span', { class: 'ky-point', 'aria-hidden': 'true' }));
     // The groves grow while they are looked at, and a log can turn up.
     A.ctx.every(() => {
       groves.forEach((x) => x.paint && x.paint());
-      if (!vil().big && K.spawn()) { const fresh = logSpot(); fresh.classList.add('new'); log.replaceWith(fresh); log = fresh; }
+      if (step >= 3 && !vil().big && K.spawn()) { const fresh = logSpot(); fresh.classList.add('new'); log.replaceWith(fresh); log = fresh; }
     }, 1000);
-    return land;
-  };
-
-  // On the home screen the village is two things at the palace's feet: the wood waiting in the groves (a touch takes it all),
-  // and the big log if one lies there. Nothing before the first match.
-  K.homeBits = () => {
-    const S = A.state, v = vil();
-    if (!S.onboarded) return [];
-    K.spawn();
-    const g = h('button', { class: 'ky-home l', type: 'button' }, A.pic('village/koru', 54));
-    const paint = () => {
-      const n = K.loose(), old = g.querySelector('.ky-bub');
-      g.setAttribute('aria-label', n ? `Koru: ${n} odun, topla` : 'Koru: köye git');
-      if (!n) { if (old) old.remove(); return; }
-      if (old) old.querySelector('b').textContent = n; else g.append(bubble(n));
-    };
-    g.addEventListener('click', () => {
-      const n = v.groves.reduce((sum, _, i) => sum + K.collect(i), 0);
-      if (!n) return A.go('palace');
-      fly(g, n);
-      paint();
-    });
-    paint();
-    A.ctx.every(paint, 1000);
-    const b = v.big;
-    return [g, b ? h('button', { class: 'ky-home r', type: 'button', 'aria-label': `Büyük kütük: ${b.n} odun. ${b.opp} ile tek raunt`, onclick: K.bigRun },
-      A.pic('village/kutuk', 58), bubble(b.n), h('span', { class: 'ky-vs' }, A.icon('duel', 20))) : null];
+    return [land, ...wards];
   };
 })();

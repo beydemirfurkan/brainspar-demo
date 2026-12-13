@@ -607,8 +607,9 @@
           placing ? prize(A.icon('star', 30), S.mmr, `tahmini reyting, ${Math.min(nth, A.PLACING)}/${A.PLACING}`) : prize(A.icon('star', 30), signed(rating), 'reyting', rating > 0 ? 'up' : rating < 0 ? 'down' : ''),
           stone ? prize(A.icon('stone', 34), '+' + stone, 'taş', 'up') : null,
           lg ? prize(A.icon(!placed ? 'shield' : after < before ? 'up' : after > before ? 'down' : 'shield', 30), after + '.', !placed || after === before ? 'sıradasın' : `sıra (${before}. idin)`, !placed || after === before ? '' : after < before ? 'up' : 'down') : null),
-        // The stone just earned is enough for something: say so here, where it was earned.
-        stone && A.yard.canBuild() ? h('button', { class: 'notice', type: 'button', onclick: () => A.go('palace', { at: 'avlu' }) }, A.icon('stone', 26), h('span', null, `${S.stone} taşın var: avluna bir yapı kurabilirsin.`), h('b', null, 'Kur')) : null,
+        // The stone just earned has somewhere to go: say so here, where it was earned.
+        stone && A.yard.canBuild() ? h('button', { class: 'notice', type: 'button', onclick: () => A.go('palace', { at: 'avlu' }) }, A.icon('stone', 26), h('span', null, 'Parçaların hazır: avluna bir yapı kurabilirsin.'), h('b', null, 'Kur'))
+          : stone && A.bench.order() ? h('button', { class: 'notice', type: 'button', onclick: () => A.go('bench') }, A.icon('stone', 26), h('span', null, `${S.stone} taşın var: atölyede parçaya çevir.`), h('b', null, 'Atölye')) : null,
         placing ? h('p', { class: 'muted' }, nth < A.PLACING ? `Yerleştirme maçı ${nth}/${A.PLACING}: reytingin hızından ölçülüyor.`
           : seat > S.league ? `Yerleştirme bitti. Grubun en hızlısından da hızlısın: yarın ${A.LEAGUES[seat]} Ligi'ndesin.`
             : 'Yerleştirme bitti: reyting artık galibiyetle artar, yenilgiyle düşer.') : null,

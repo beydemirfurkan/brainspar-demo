@@ -196,21 +196,30 @@
 
   A.screens.league = () => {
     const S = A.state, el = A.stage('league');
-    const tile = (icon, v, label) => h('div', null, icon, h('b', null, v), h('span', null, label));
-    // The rules of the week as figures, behind the pill that counts its days.
-    const rules = () => A.sheet(
-      h('h2', null, 'Hafta nasıl işler'),
-      h('div', { class: 'stats wrap' },
-        S.league < 4 ? tile(A.icon('up', 20), 'İlk 5', 'yükselir') : null,
-        S.league > 0 ? tile(A.icon('down', 20), 'Son 5', 'düşer') : null,
-        tile(null, '+3', 'galibiyet'),
-        tile(null, '+1', '1-2 yenilgi'),
-        tile(null, A.DAILY, 'lig maçı, her gün'),
-        tile(null, '20', 'kişilik grup')),
-      h('h2', null, 'Hafta sonu ödülü'),
-      h('div', { class: 'prizes ladder2' }, [[1, '1.'], [2, '2.'], [3, '3.'], [4, '4-5.'], [6, '6-10.'], [11, '11-20.']].map(([p, label]) =>
-        h('div', null, h('span', null, label), h('b', null, A.icon('coin', 16), String(L.prize(p, S.league, 0, 1)))))),
-      S.league < 4 ? h('p', { class: 'muted' }, 'Yükselirsen 25 jeton daha.') : null);
+    // How a week works, drawn: the group as one bar with the player standing on it, what a match is worth, and the prize steps.
+    const rules = () => {
+      const up = S.league < 4, down = S.league > 0, pos = L.pos(), size = L.table().length, placed = L.me().o > 0;
+      const coins = (p) => String(L.prize(p, S.league, 0, 1));
+      A.dialog(A.icon('trophy', 50), 'Hafta nasıl işler',
+        h('div', { class: 'wk', role: 'img', 'aria-label': `${size} kişilik grup.` + (up ? ' İlk 5 yükselir.' : '') + (down ? ' Son 5 düşer.' : '') + (placed ? ` Sen ${pos}. sıradasın.` : '') },
+          placed ? h('span', { class: 'wk-me', style: { '--x': (100 * (pos - 0.5)) / size + '%' } }, A.crest('Sen', 30, true)) : null,
+          h('div', { class: 'wk-bar' },
+            h('span', { class: up ? 'up' : '' }, up ? h('i', null, '▲') : null, h('b', null, 'İlk 5')),
+            h('span', null, h('b', null, `${size} kişi`)),
+            h('span', { class: down ? 'down' : '' }, down ? h('i', null, '▼') : null, h('b', null, 'Son 5'))),
+          h('div', { class: 'wk-ends' },
+            h('span', null, up ? [A.badge(S.league + 1, 30), A.LEAGUES[S.league + 1] + ' Ligi'] : null),
+            h('span', null, down ? [A.LEAGUES[S.league - 1] + ' Ligi', A.badge(S.league - 1, 30)] : null))),
+        h('div', { class: 'wk-pts' },
+          h('div', null, A.icon('cup', 34), h('b', null, '+3'), h('span', null, 'galibiyet')),
+          h('div', null, A.icon('duel', 34), h('b', null, '+1'), h('span', null, '1-2 yenilgi')),
+          h('div', null, h('u', { class: 'wk-pips' }, Array.from({ length: A.DAILY }, () => h('i'))), h('b', null, A.DAILY), h('span', null, 'lig maçı, her gün'))),
+        h('div', { class: 'row spread' }, h('h3', null, 'Hafta sonu ödülü'), up ? h('span', { class: 'chip on' }, 'Yükselirsen +25') : null),
+        h('div', { class: 'wk-podium' }, [[2, '2.'], [1, '1.'], [3, '3.']].map(([p, label]) =>
+          h('div', { class: 'p' + p }, h('span', null, label), A.icon('coin', p === 1 ? 32 : 26), h('b', null, coins(p))))),
+        h('div', { class: 'wk-rest' }, [[4, '4-5.'], [6, '6-10.'], [11, '11-20.']].map(([p, label]) =>
+          h('span', { class: 'chip' }, h('b', null, label), A.icon('coin', 16), coins(p)))));
+    };
     const tbl = L.table(), left = 7 - S.day, nx = L.nextOpens(), me0 = L.me(), myPos = L.pos();
     // The first three stand in the block; a touch opens that palace, as a row of the table does.
     const top = Math.max(1, tbl[0].p);

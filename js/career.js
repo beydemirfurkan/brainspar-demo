@@ -89,6 +89,7 @@
     C.note(`${S.week}. haftayı ${res.pos}. sırada bitirdin: ${where}.`);
     if (res.rival) C.note(`Haftalık rakibin ${res.rival.name} ${res.rival.ahead ? 'geride kaldı' : 'haftayı önünde bitirdi'}.`);
     if (res.opened.length) C.note(`${A.LEAGUES[S.peak]} Ligi'yle açılan oyunlar: ${res.opened.map((id) => A.game(id).name).join(', ')}.`);
+    if (S.peak > before) C.note(`Köyde ${A.LEAGUES[S.peak]} arazisi açıldı.`);
   };
 
   // ---- Palace parts ----
@@ -104,7 +105,7 @@
       { id: 'levha', name: 'Rakip levhaları', done: Math.min(beaten.length, C.PLAQUES), total: C.PLAQUES, names: beaten.slice(0, C.PLAQUES) },
       // Seals taken in other palaces; they stay after the week that group lasted.
       { id: 'muhur', name: 'Mühür eşiği', done: Math.min(S.seals.taken.length, C.SEALS), total: C.SEALS, names: S.seals.taken.map((x) => `${A.game(x.g) ? A.game(x.g).name : x.g}, ${x.from}`) },
-      // The courtyard is the one part that is bought and chosen: three plots, two floors each.
+      // The courtyard is the one part that is built and chosen: four plots, two floors each.
       { id: 'avlu', name: 'Avlu', done: A.yard.floors(S.yard), total: A.yard.PLOTS * 2, yard: S.yard },
     ];
   };
@@ -242,10 +243,12 @@
     S.cups = [{ w: 1, l: 0, p: 4 }, { w: 2, l: 1, p: 2 }];
     // The courtyard: a full home hall, a watchtower, and stone for one decision: the watchtower's second floor, or the third plot.
     S.stone = 46;
-    S.yard = { plots: 2, slots: [{ k: 'ulak', f: 1, p: 12, q: 8 }, { k: 'gozcu', f: 1, p: 18, q: 12 }, null], used: null };
-    // The village: two groves, one of them full; wood for the same decision; and a big log lying there, to be won from a neighbour.
+    S.yard = { plots: 2, slots: [{ k: 'ulak', f: 1, p: 4, q: 4 }, { k: 'gozcu', f: 1, p: 8, q: 8 }, null, null], used: null };
+    // The village: four groves (two of its own, two on the Silver and Gold land), two of them full; wood for the same decision; and a big log lying there, to be won from a neighbour.
     S.wood = 17;
-    S.village = { groves: [{ at: 0 }, { at: Date.now() - 2.2 * A.village.TICK / A.village.bounty(2) }], big: { g: 'hesap', opp: names[1], n: A.village.bigSize(2), tries: 0 }, logs: { day: '4.3', n: 1, at: 0 }, lastBig: null };
+    S.village = { reach: 2, reachSeen: 2, anit: {}, groves: [{ at: 0 }, { at: Date.now() - 2.2 * A.village.TICK / A.village.bounty(2) }, { at: 0 }, { at: Date.now() - 4.4 * A.village.TICK / A.village.bounty(2) }], big: { g: 'hesap', opp: names[1], n: A.village.bigSize(2), tries: 0 }, logs: { day: '4.3', n: 1, at: 0 }, lastBig: null, bench: A.bench.blank() };
+    // The workshop mid-way to a second floor: a roof and an arch made, and pairs waiting to be put together.
+    Object.entries({ 20: 'w4', 21: 'w3', 15: 'w2', 16: 'w2', 24: 's4', 23: 's3', 19: 's2', 18: 's1', 14: 's1' }).forEach(([i, id]) => { S.village.bench.cells[i] = id; });
     // Seals: three taken in earlier weeks, one of the player's own held by this week's rival, and last night's visits.
     S.seals.taken = [{ from: names[0], g: 'oda', w: 2, t: 14.8 }, { from: names[2], g: 'yon', w: 3, t: 15.9 }, { from: names[3], g: 'oda', w: 3, t: 14.1 }];
     const iz = A.game('hesap'), izT = Math.round(A.par(iz, S.league) * 0.91 * 10) / 10;
